@@ -46,7 +46,18 @@ export class LoggingService extends ConsoleLogger {
     return `[${
       this.clsService.get('type') || 'Default'
     }-${this.clsService.getId()}] ${
-      typeof message === 'string' ? message : JSON.stringify(message)
+      typeof message === 'string'
+        ? message
+        : JSON.stringify(message, (key, value) => {
+            if (value instanceof Error) {
+              return {
+                name: value.name,
+                message: value.message,
+                stack: value.stack,
+              };
+            }
+            return value;
+          })
     }`;
   }
 }
