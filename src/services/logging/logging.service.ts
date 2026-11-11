@@ -12,21 +12,21 @@ export class LoggingService extends ConsoleLogger {
     super();
   }
 
-  public debug(message: unknown, context?: string) {
+  public debug(message: unknown, context: string) {
     if (this.configService.getOrThrow<SystemConfig>('system').debug) {
       super.debug(this.generateMessage(message), context);
     }
   }
 
-  public info(message: unknown, context?: string): void {
+  public info(message: unknown, context: string): void {
     return this.log(message, context);
   }
 
-  public log(message: unknown, context?: string) {
+  public log(message: unknown, context: string) {
     super.log(this.generateMessage(message), context);
   }
 
-  public error(message: unknown, stackOrContext?: string) {
+  public error(message: unknown, stackOrContext: string) {
     super.error(
       this.generateMessage(message),
       stackOrContext,
@@ -34,7 +34,7 @@ export class LoggingService extends ConsoleLogger {
     );
   }
 
-  public warn(message: unknown, context?: string) {
+  public warn(message: unknown, context: string) {
     super.warn(this.generateMessage(message), context);
   }
 
