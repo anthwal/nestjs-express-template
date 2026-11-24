@@ -22,7 +22,6 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ErrorValidationFormatFilter } from './helpers/filters/error-validation-format/error-validation-format.filter';
 import { LoggingService } from './services/logging/logging.service';
 import helmet from 'helmet';
-import { NestExpressApplication } from '@nestjs/platform-express';
 import { SessionConfigService } from './session-manager/services/session-config/session-config.service';
 import flash from 'connect-flash';
 import { SessionMapPreviousUrlInterceptor } from './session-manager/interceptors/session-map-previous-url/session-map-previous-url-interceptor.service';
@@ -30,9 +29,10 @@ import { RedirectFromLoginFilter } from './session-manager/filters/redirect-to-l
 import { SetupIntendInterceptor } from './session-manager/interceptors/setup-intend/setup-intend.interceptor';
 import { KillForApiInterceptor } from './session-manager/interceptors/kill-for-api/kill-for-api.interceptor';
 import { registerApplicationContext } from './common/application-context';
+import { NestNodeApplication, NodeAdapter } from '@nestjs/platform-node';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, {});
+  const app = await NestFactory.create<NestNodeApplication>(AppModule, new NodeAdapter());
   app.useLogger(app.get<LoggingService>(LoggingService));
   registerApplicationContext(app);
 
@@ -128,3 +128,6 @@ clusterStart()
     clusterService.closeEvent.asObservable().subscribe(() => process.exit());
   })
   .catch((err) => console.error(err));
+
+
+//todo: replace @nestjs/terminus nestjs-command nestjs-form-data @nestjs-modules/mailer @nestjs/sequelize internal imports to the current api boundary, and check feasibility of pagination-sample.ts

@@ -27,6 +27,7 @@ import { SetupIntendInterceptor } from '../src/session-manager/interceptors/setu
 import helmet from 'helmet';
 import { ViewConfig } from '../src/environment/environment-types.interface';
 import { ConfigService } from '@nestjs/config';
+import { NestNodeApplication, NodeAdapter } from '@nestjs/platform-node';
 
 /**
  * Hook for overriding the testing module
@@ -61,7 +62,7 @@ export async function basicE2eSetup(
 
   const moduleFixture: TestingModule = await moduleBuilder.compile();
 
-  const app = moduleFixture.createNestApplication<NestExpressApplication>();
+  const app = moduleFixture.createNestApplication<NestNodeApplication>(new NodeAdapter());
   app.enableCors();
   app.use(helmet());
 
