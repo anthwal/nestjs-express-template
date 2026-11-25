@@ -24,19 +24,17 @@ interface DefaultPagination {
 export class ConvertToStandardInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     return next.handle().pipe(
-      map(
-        (result: SequelizePagination<any>): DefaultPagination => ({
-          data: result.items,
-          meta: {
-            current_page: parseFloat(result.page.toString()),
-            from: this.from(result),
-            last_page: result.totalPages,
-            per_page: parseFloat(result.itemCount.toString()),
-            to: this.to(result),
-            total: result.totalItems,
-          },
-        }),
-      ),
+      map((result: SequelizePagination<any>): DefaultPagination => ({
+        data: result.items,
+        meta: {
+          current_page: parseFloat(result.page.toString()),
+          from: this.from(result),
+          last_page: result.totalPages,
+          per_page: parseFloat(result.itemCount.toString()),
+          to: this.to(result),
+          total: result.totalItems,
+        },
+      })),
     );
   }
 

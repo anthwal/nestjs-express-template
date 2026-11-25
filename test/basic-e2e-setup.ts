@@ -62,7 +62,9 @@ export async function basicE2eSetup(
 
   const moduleFixture: TestingModule = await moduleBuilder.compile();
 
-  const app = moduleFixture.createNestApplication<NestNodeApplication>(new NodeAdapter());
+  const app = moduleFixture.createNestApplication<NestNodeApplication>(
+    new NodeAdapter(),
+  );
   app.enableCors();
   app.use(helmet());
 

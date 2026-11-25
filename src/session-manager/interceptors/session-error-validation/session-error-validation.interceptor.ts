@@ -16,9 +16,7 @@ export class SessionErrorValidationInterceptor implements NestInterceptor {
     const request = context.switchToHttp().getRequest<Request>();
     const flashMessage = request.flash(SESSION_VALIDATION_ERROR_KEY);
     let errorBag:
-      | string
-      | undefined
-      | { errors: ValidationErrorsFormat; all: string[] } = {
+      string | undefined | { errors: ValidationErrorsFormat; all: string[] } = {
       all: [],
       errors: {},
     };

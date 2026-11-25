@@ -63,9 +63,7 @@ describe('ClientRepoService', () => {
     const transaction = null;
 
     const buildSpy = jest.spyOn(model, 'build').mockReturnValue(client);
-    const setpy = jest
-      .spyOn(client, 'set')
-      .mockReturnValue(client);
+    const setpy = jest.spyOn(client, 'set').mockReturnValue(client);
     const saveSpy = jest
       .spyOn(client, 'save')
       .mockReturnValue(Promise.resolve(client));
@@ -94,9 +92,7 @@ describe('ClientRepoService', () => {
       save: (value) => value,
     } as any;
 
-    const setpy = jest
-      .spyOn(client, 'set')
-      .mockReturnValue(client);
+    const setpy = jest.spyOn(client, 'set').mockReturnValue(client);
     const saveSpy = jest
       .spyOn(client, 'save')
       .mockReturnValue(Promise.resolve(client));

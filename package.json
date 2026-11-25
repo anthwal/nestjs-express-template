@@ -12,8 +12,9 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
-    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\"",
-    "lint:fix": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",
+    "lint": "oxlint --debug=files && oxlint --type-aware --type-check",
+    "lint:fix": "oxlint --debug=files && oxlint --type-aware --fix && prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "test:watch": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --watch",
     "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage",
@@ -78,10 +79,11 @@
     "@types/session-file-store": "^1.2.3",
     "@types/supertest": "^6.0.3",
     "@types/twig": "^1.12.12",
-    "eslint-plugin-prettier": "^5.5.4",
     "jest": "^30.4.0",
     "mockdate": "^3.0.5",
     "nestjs-cls": "^6.2.0",
+    "oxlint": "^1.95.0",
+    "oxlint-tsgolint": "^7.0.2008",
     "prettier": "^3.7.4",
     "supertest": "^7.2.2",
     "ts-jest": "^29.4.15",
@@ -89,6 +91,19 @@
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^6.0.3"
+  },
+  "//rollback": "Packages removed during the NestJS 12 migration (@nest12-rollback). npm ignores these sections; move an entry back into dependencies/devDependencies to roll it back.",
+  "removedDependencies": {},
+  "removedDevDependencies": {
+    "@eslint/eslintrc": "^3.2.0",
+    "@eslint/js": "^9.18.0",
+    "eslint": "^9.39.2",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.4",
+    "typescript-eslint": "^8.20.0"
+  },
+  "engines": {
+    "node": ">=26"
   },
   "jest": {
     "moduleFileExtensions": [
@@ -132,5 +147,11 @@
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"
+  },
+  "allowScripts": {
+    "bcrypt@5.1.1": true,
+    "@swc/core@1.16.22": true,
+    "@parcel/watcher@2.6.0": true,
+    "@scarf/scarf": false
   }
 }

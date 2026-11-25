@@ -32,7 +32,10 @@ import { registerApplicationContext } from './common/application-context';
 import { NestNodeApplication, NodeAdapter } from '@nestjs/platform-node';
 
 async function bootstrap() {
-  const app = await NestFactory.create<NestNodeApplication>(AppModule, new NodeAdapter());
+  const app = await NestFactory.create<NestNodeApplication>(
+    AppModule,
+    new NodeAdapter(),
+  );
   app.useLogger(app.get<LoggingService>(LoggingService));
   registerApplicationContext(app);
 
@@ -128,6 +131,5 @@ clusterStart()
     clusterService.closeEvent.asObservable().subscribe(() => process.exit());
   })
   .catch((err) => console.error(err));
-
 
 //todo: replace @nestjs/terminus nestjs-command nestjs-form-data @nestjs-modules/mailer @nestjs/sequelize internal imports to the current api boundary, and check feasibility of pagination-sample.ts
