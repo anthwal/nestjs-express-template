@@ -26,7 +26,11 @@ import { FileManagementModule } from './file-management/file-management.module';
 import { PaginateOverwriteModule } from './paginate-overwrite/paginate-overwrite.module';
 import { UrlManagementModule } from './url-management/url-management.module';
 import { ClsModule } from 'nestjs-cls';
-import { Request, Response } from 'express';
+// @nest12-rollback: import { Request, Response } from 'express';
+import {
+  NodeRequest as Request,
+  NodeResponse as Response,
+} from '@nestjs/platform-node';
 
 @Module({
   imports: [
@@ -73,6 +77,8 @@ import { Request, Response } from 'express';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): any {
-    consumer.apply(MethodChangeMiddleware).forRoutes('*');
+    // @nest12-rollback: consumer.apply(MethodChangeMiddleware).forRoutes('*');
+    // Named wildcard syntax (path-to-regexp v8) used by Nest 11+ routers, including the Node adapter.
+    consumer.apply(MethodChangeMiddleware).forRoutes('*path');
   }
 }

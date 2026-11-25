@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import session from 'express-session';
-import { RequestHandler } from 'express';
+// @nest12-rollback: import { RequestHandler } from 'express';
 import { SessionConfig } from '../../../environment/environment-types.interface';
 import { MemoryStore, Store } from 'express-session';
 import { FileStore } from '../../session-stores/file-store/file-store';
@@ -15,7 +15,8 @@ export class SessionConfigService {
     protected logger: Logger,
   ) {}
 
-  public async session(): Promise<RequestHandler> {
+  // @nest12-rollback: public async session(): Promise<RequestHandler> {
+  public async session(): Promise<ReturnType<typeof session>> {
     const sessionConfig =
       this.configService.getOrThrow<SessionConfig>('session');
     let sessionStore: Store;

@@ -6,7 +6,8 @@ import {
   UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 import { RefreshTokenDto } from '../../../dtos/refresh-token.dto';
 import { RefreshTokenModel } from '../../../../databases/models/oauth/refresh-token.model';
 import { IsNotEmpty } from 'class-validator';

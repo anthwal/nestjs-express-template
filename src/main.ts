@@ -21,7 +21,7 @@ import { NotFoundConverterInterceptor } from './helpers/interceptors/not-found-c
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ErrorValidationFormatFilter } from './helpers/filters/error-validation-format/error-validation-format.filter';
 import { LoggingService } from './services/logging/logging.service';
-import helmet from 'helmet';
+// @nest12-rollback: import helmet from 'helmet';
 import { SessionConfigService } from './session-manager/services/session-config/session-config.service';
 import flash from 'connect-flash';
 import { SessionMapPreviousUrlInterceptor } from './session-manager/interceptors/session-map-previous-url/session-map-previous-url-interceptor.service';
@@ -44,16 +44,28 @@ async function bootstrap() {
     exposedHeaders: ['request-id', 'date', 'content-type', 'content-length'],
     origin: config.getOrThrow<CorsConfig>('cors').origins,
   });
-  app.use(
-    helmet({
-      referrerPolicy: {
-        policy: ['origin-when-cross-origin'],
-      },
-      dnsPrefetchControl: false,
-      xXssProtection: false,
-      hidePoweredBy: true,
-    }),
-  );
+  // @nest12-rollback: helmet replaced by the native app.useSecurityHeaders() (same Helmet 8 defaults).
+  // app.use(
+  //   helmet({
+  //     referrerPolicy: {
+  //       policy: ['origin-when-cross-origin'],
+  //     },
+  //     dnsPrefetchControl: false,
+  //     xXssProtection: false,
+  //     hidePoweredBy: true,
+  //   }),
+  // );
+  app.useSecurityHeaders({
+    referrerPolicy: {
+      policy: ['origin-when-cross-origin'],
+    },
+    // false = do not send the X-DNS-Prefetch-Control header (was dnsPrefetchControl: false)
+    xDnsPrefetchControl: false,
+    // false = do not send the legacy X-XSS-Protection header
+    xXssProtection: false,
+    // true = REMOVE the X-Powered-By header (was hidePoweredBy: true)
+    xPoweredBy: true,
+  });
 
   useContainer(app.select(AppModule), { fallbackOnErrors: true });
 
@@ -97,7 +109,9 @@ async function bootstrap() {
  * Start cluster to handle main application
  */
 async function clusterStart() {
-  const app = await NestFactory.create(ClusterModule);
+  // @nest12-rollback: const app = await NestFactory.create(ClusterModule);
+  // The cluster manager serves no HTTP; without an adapter NestFactory.create() falls back to Express.
+  const app = await NestFactory.createApplicationContext(ClusterModule);
   const clusterService = app.get(SetupClusterService);
   clusterService.start(bootstrap);
   return app;

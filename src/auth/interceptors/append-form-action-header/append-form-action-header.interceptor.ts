@@ -5,7 +5,11 @@ import {
   NestInterceptor,
 } from '@nestjs/common';
 import { from, Observable, switchMap } from 'rxjs';
-import { Request, Response } from 'express';
+// @nest12-rollback: import { Request, Response } from 'express';
+import {
+  NodeRequest as Request,
+  NodeResponse as Response,
+} from '@nestjs/platform-node';
 import { HashEncryptService } from '../../services/hash-encrypt/hash-encrypt.service';
 import { map } from 'rxjs/operators';
 import { AuthorizationDto } from '../../dtos/authorization.dto';

@@ -5,7 +5,8 @@ import {
   NestInterceptor,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 import { SESSION_VALIDATION_INPUTS } from '../../constants';
 import { map } from 'rxjs/operators';
 

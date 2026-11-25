@@ -1,5 +1,6 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 
 export const AuthUser = createParamDecorator((_data, ctx: ExecutionContext) => {
   const request = ctx.switchToHttp().getRequest<Request>();

@@ -7,7 +7,8 @@ import {
 } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy } from 'passport-custom';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 import { RefreshTokenModel } from '../../../../databases/models/oauth/refresh-token.model';
 import { RefreshTokenDto } from '../../../dtos/refresh-token.dto';
 import { validateOrReject } from 'class-validator';

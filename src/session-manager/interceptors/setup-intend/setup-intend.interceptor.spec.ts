@@ -19,7 +19,8 @@ describe('SetupIntendInterceptor', () => {
 
   it('should setup intend in session', async () => {
     const request = {
-      url: '',
+      // @nest12-rollback: url: '',
+      originalUrl: '',
     };
     const context = {
       switchToHttp: () => ({

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 import { SESSION_FLASH_INTENDS_KEY } from '../../constants';
 
 export interface IntendContent {

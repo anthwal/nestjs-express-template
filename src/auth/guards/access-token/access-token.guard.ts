@@ -7,7 +7,8 @@ import {
 } from '@nestjs/common';
 import { from, Observable, throwError } from 'rxjs';
 import { AuthGuard } from '@nestjs/passport';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 import { catchError, map } from 'rxjs/operators';
 import { AuthService } from '../../services/auth/auth.service';
 import { IncomingHttpHeaders } from 'http2';

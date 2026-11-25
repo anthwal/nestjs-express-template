@@ -2,7 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AccessTokenService } from './access-token.service';
 import { AuthService } from '../../services/auth/auth.service';
 import { ClientRepoService } from '../../services/oauth/client-repo/client-repo.service';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 import { NotFoundException } from '@nestjs/common';
 import { IsNotEmpty } from 'class-validator';
 

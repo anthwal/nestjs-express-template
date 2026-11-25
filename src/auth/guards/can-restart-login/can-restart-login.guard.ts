@@ -1,6 +1,7 @@
 import { CanActivate, type ExecutionContext, Injectable } from '@nestjs/common';
 import { Observable } from 'rxjs';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 import { LoggingDecorator } from '../../../common/decorators/logging.decorator';
 
 @Injectable()

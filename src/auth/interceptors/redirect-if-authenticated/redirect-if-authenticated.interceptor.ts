@@ -6,7 +6,8 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { NEVER, Observable, of, switchMap, throwError } from 'rxjs';
-import { Response } from 'express';
+// @nest12-rollback: import { Response } from 'express';
+import { NodeResponse as Response } from '@nestjs/platform-node';
 import { WebGuard } from '../../guards/web/web.guard';
 import { catchError } from 'rxjs/operators';
 

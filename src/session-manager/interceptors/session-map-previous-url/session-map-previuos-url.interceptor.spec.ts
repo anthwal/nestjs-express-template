@@ -15,10 +15,15 @@ describe('SessionIntendedUrlInterceptor', () => {
   it('should set previous url to null if no value is set and request is not correct state', async () => {
     const request: any = {
       session: {},
-      accepts: () => 'json',
+      // @nest12-rollback: accepts: () => 'json',
       method: 'post',
-      xhr: true,
-      url: '',
+      // @nest12-rollback: xhr: true,
+      // @nest12-rollback: url: '',
+      headers: {
+        accept: 'application/json',
+        'x-requested-with': 'XMLHttpRequest',
+      },
+      originalUrl: '',
     };
 
     const context = {
@@ -40,10 +45,12 @@ describe('SessionIntendedUrlInterceptor', () => {
   it('should set previous url to correct value if all conditions passes', async () => {
     const request: any = {
       session: {},
-      accepts: () => 'html',
+      // @nest12-rollback: accepts: () => 'html',
       method: 'get',
-      xhr: false,
-      url: 'test',
+      // @nest12-rollback: xhr: false,
+      // @nest12-rollback: url: 'test',
+      headers: { accept: 'text/html' },
+      originalUrl: 'test',
     };
 
     const context = {
@@ -65,10 +72,15 @@ describe('SessionIntendedUrlInterceptor', () => {
   it('should not change previous url when conditions are not met', async () => {
     const request: any = {
       session: { _previous: { url: 'same' } },
-      accepts: () => 'json',
+      // @nest12-rollback: accepts: () => 'json',
       method: 'get',
-      xhr: true,
-      url: 'test',
+      // @nest12-rollback: xhr: true,
+      // @nest12-rollback: url: 'test',
+      headers: {
+        accept: 'application/json',
+        'x-requested-with': 'XMLHttpRequest',
+      },
+      originalUrl: 'test',
     };
 
     const context = {

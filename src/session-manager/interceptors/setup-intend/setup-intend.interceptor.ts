@@ -6,7 +6,8 @@ import {
 } from '@nestjs/common';
 import { Observable, of, switchMap } from 'rxjs';
 import { IntendManagerService } from '../../services/intend-manager/intend-manager.service';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 import { map } from 'rxjs/operators';
 
 @Injectable()
@@ -17,10 +18,16 @@ export class SetupIntendInterceptor implements NestInterceptor {
     return of(true)
       .pipe(
         map(() => {
+          // @nest12-rollback: request.url is optional on the Node request; originalUrl is always set by the adapter.
+          // if (
+          //   request.url.includes('api/v') ||
+          //   request.url.includes('oauth/login') ||
+          //   request.url.includes('oauth/refresh')
+          // ) {
           if (
-            request.url.includes('api/v') ||
-            request.url.includes('oauth/login') ||
-            request.url.includes('oauth/refresh')
+            request.originalUrl.includes('api/v') ||
+            request.originalUrl.includes('oauth/login') ||
+            request.originalUrl.includes('oauth/refresh')
           ) {
             return true;
           }

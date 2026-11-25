@@ -2,7 +2,8 @@ import { Injectable, Scope } from '@nestjs/common';
 import { RedirectRouteExecutorInterface } from '../../../interfaces/redirect-route-executor.interface';
 import { AuthorizationChallengeModel } from '../../../databases/models/oauth/authorization-challenge.model';
 import { AuthService } from '../../services/auth/auth.service';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 
 @Injectable({ scope: Scope.TRANSIENT })
 export class AuthorizationRedirector implements RedirectRouteExecutorInterface {

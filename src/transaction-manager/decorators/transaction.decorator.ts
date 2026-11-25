@@ -1,6 +1,7 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import { Transaction } from 'sequelize';
-import type { Request } from 'express';
+// @nest12-rollback: import type { Request } from 'express';
+import type { NodeRequest as Request } from '@nestjs/platform-node';
 
 export const ReqTransaction = createParamDecorator(
   (_, ctx: ExecutionContext) => {

@@ -4,13 +4,18 @@ import {
   ExceptionFilter,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Request, Response } from 'express';
+// @nest12-rollback: import { Request, Response } from 'express';
+import {
+  NodeRequest as Request,
+  NodeResponse as Response,
+} from '@nestjs/platform-node';
 import { ValidationError } from 'class-validator';
 import {
   SESSION_VALIDATION_ERROR_KEY,
   SESSION_VALIDATION_INPUTS,
 } from '../../../session-manager/constants';
 import { ValidationErrorsFormat } from '../../../interfaces/validation-errors-format';
+import { RequestNegotiation } from '../../utils/request-negotiation/request-negotiation';
 
 interface DefaultValidationError {
   statusCode: number;
@@ -28,7 +33,11 @@ export class ErrorValidationFormatFilter implements ExceptionFilter {
 
     const errors = this.formattedErrors(errorResponse.message);
 
-    if (request.accepts(['html', 'text', 'json']) === 'json') {
+    // @nest12-rollback: req.accepts() is Express-only; RequestNegotiation keeps its semantics.
+    // if (request.accepts(['html', 'text', 'json']) === 'json') {
+    if (
+      RequestNegotiation.accepts(request, ['html', 'text', 'json']) === 'json'
+    ) {
       response.status(exception.getStatus()).json({
         errors,
         message: errorResponse.error,
@@ -42,7 +51,11 @@ export class ErrorValidationFormatFilter implements ExceptionFilter {
     const sessionPreviousUrl =
       (request.session as never as { _previous?: { url?: string } })._previous
         ?.url || '/';
-    const previousUrl = request.header('referrer') || sessionPreviousUrl;
+    // @nest12-rollback: const previousUrl = request.header('referrer') || sessionPreviousUrl;
+    // Node header values are typed string | string[]; Referer is a single-value header.
+    const referrer = request.header('referrer');
+    const previousUrl =
+      (typeof referrer === 'string' && referrer) || sessionPreviousUrl;
     request.session.save(() => {
       response.redirect(previousUrl);
     });

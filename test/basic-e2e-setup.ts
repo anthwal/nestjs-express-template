@@ -15,7 +15,7 @@ import { ContextInterceptor } from '../src/helpers/interceptors/context/context.
 import { ErrorValidationFormatFilter } from '../src/helpers/filters/error-validation-format/error-validation-format.filter';
 import request from 'supertest';
 import { LoggingService } from '../src/services/logging/logging.service';
-import { NestExpressApplication } from '@nestjs/platform-express';
+// @nest12-rollback: import { NestExpressApplication } from '@nestjs/platform-express';
 import { SessionConfigService } from '../src/session-manager/services/session-config/session-config.service';
 import { TransactionProviderService } from '../src/transaction-manager/services/transaction-provider/transaction-provider.service';
 import { RedirectFromLoginFilter } from '../src/session-manager/filters/redirect-to-login/redirect-to-login.filter';
@@ -24,7 +24,7 @@ import { RedirectFromLoginFilter } from '../src/session-manager/filters/redirect
 import flash from 'connect-flash';
 import { SessionMapPreviousUrlInterceptor } from '../src/session-manager/interceptors/session-map-previous-url/session-map-previous-url-interceptor.service';
 import { SetupIntendInterceptor } from '../src/session-manager/interceptors/setup-intend/setup-intend.interceptor';
-import helmet from 'helmet';
+// @nest12-rollback: import helmet from 'helmet';
 import { ViewConfig } from '../src/environment/environment-types.interface';
 import { ConfigService } from '@nestjs/config';
 import { NestNodeApplication, NodeAdapter } from '@nestjs/platform-node';
@@ -40,7 +40,8 @@ export type TestingModuleCreatePreHook = (
  * Hook for adding items to nest application
  */
 export type TestingAppCreatePreHook = (
-  app: NestExpressApplication,
+  // @nest12-rollback: app: NestExpressApplication,
+  app: NestNodeApplication,
 ) => Promise<void>;
 
 /**
@@ -51,7 +52,8 @@ export async function basicE2eSetup(
     moduleBuilderHook?: TestingModuleCreatePreHook;
     appInitHook?: TestingAppCreatePreHook;
   } = {},
-): Promise<[NestExpressApplication, TestingModule]> {
+  // @nest12-rollback: ): Promise<[NestExpressApplication, TestingModule]> {
+): Promise<[NestNodeApplication, TestingModule]> {
   let moduleBuilder: TestingModuleBuilder = Test.createTestingModule({
     imports: [AppModule],
   });
@@ -66,7 +68,8 @@ export async function basicE2eSetup(
     new NodeAdapter(),
   );
   app.enableCors();
-  app.use(helmet());
+  // @nest12-rollback: app.use(helmet());
+  app.useSecurityHeaders();
 
   useContainer(app.select(AppModule), { fallbackOnErrors: true });
 

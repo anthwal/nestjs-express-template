@@ -2,7 +2,9 @@ import { RedirectFromLoginFilter } from './redirect-to-login.filter';
 import { HttpStatus, UnauthorizedException } from '@nestjs/common';
 import { IntendManagerService } from '../../services/intend-manager/intend-manager.service';
 
-const DefaultValue = 'will-not-match';
+// @nest12-rollback: const DefaultValue = 'will-not-match';
+// Requests are mocked as the Node adapter delivers them: negotiation reads the
+// Accept / X-Requested-With headers (Express' req.accepts()/req.xhr don't exist).
 describe('RedirectToLoginFilter', () => {
   let filter: RedirectFromLoginFilter;
   const intendManager: IntendManagerService = {
@@ -20,10 +22,12 @@ describe('RedirectToLoginFilter', () => {
 
   it('should redirect to login route when request is not json/ajax', () => {
     const request = {
-      xhr: false,
-      accepts: () => DefaultValue,
+      // @nest12-rollback: xhr: false,
+      // @nest12-rollback: accepts: () => DefaultValue,
+      headers: { accept: 'text/html' },
       method: 'GET',
-      url: 'currentUrl',
+      // @nest12-rollback: url: 'currentUrl',
+      originalUrl: 'currentUrl',
       session: { save: (value) => value },
     };
     const response = {
@@ -48,17 +52,20 @@ describe('RedirectToLoginFilter', () => {
 
     filter.catch(exception, host as any);
     expect(getUrlSpy).not.toHaveBeenCalledWith(request);
-    expect(setUrlSpy).toHaveBeenCalledWith(request, request.url);
+    // @nest12-rollback: expect(setUrlSpy).toHaveBeenCalledWith(request, request.url);
+    expect(setUrlSpy).toHaveBeenCalledWith(request, request.originalUrl);
     expect(redirectSpy).toHaveBeenCalledWith('/');
     expect(saveSpy).toHaveBeenCalled();
   });
 
   it('should redirect to login route when request is not json/ajax but not set intend url to null when method is post', () => {
     const request = {
-      xhr: false,
-      accepts: () => DefaultValue,
+      // @nest12-rollback: xhr: false,
+      // @nest12-rollback: accepts: () => DefaultValue,
+      headers: { accept: 'text/html' },
       method: 'POST',
-      url: 'currentUrl',
+      // @nest12-rollback: url: 'currentUrl',
+      originalUrl: 'currentUrl',
       session: { save: (value) => value },
     };
     const response = {
@@ -89,7 +96,10 @@ describe('RedirectToLoginFilter', () => {
   });
 
   it('should return json when set to xhr and method is get', () => {
-    const request = { xhr: true, accepts: () => DefaultValue };
+    // @nest12-rollback: const request = { xhr: true, accepts: () => DefaultValue };
+    const request = {
+      headers: { accept: 'text/html', 'x-requested-with': 'XMLHttpRequest' },
+    };
     const response = {
       status: (value) => value,
       json: (value) => value,
@@ -116,7 +126,8 @@ describe('RedirectToLoginFilter', () => {
   });
 
   it('should return json when set to json', () => {
-    const request = { xhr: false, accepts: () => 'json' };
+    // @nest12-rollback: const request = { xhr: false, accepts: () => 'json' };
+    const request = { headers: { accept: 'application/json' } };
     const response = {
       status: (value) => value,
       json: (value) => value,
