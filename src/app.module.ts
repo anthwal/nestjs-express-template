@@ -53,7 +53,9 @@ import {
     }),
     EnvironmentModule,
     DatabasesModule,
-    ModelBootstrapModule,
+    // @nest12-rollback: ModelBootstrapModule,
+    // forRoot() runs after all of AppModule's imports (and every model file) are loaded.
+    ModelBootstrapModule.forRoot(),
     PaginateOverwriteModule,
     HealthModule,
     DocumentationHelperModule,

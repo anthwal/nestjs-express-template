@@ -5,7 +5,8 @@ import {
   SequelizeOptionsFactory,
 } from '@nestjs/sequelize';
 import { ConnectionNames } from '../../connection-names';
-import { DefaultConnectionModels } from '../../model-bootstrap/default-connection-models';
+// @nest12-rollback: import { DefaultConnectionModels } from '../../model-bootstrap/default-connection-models';
+import { getConnectionModels } from '../../model-bootstrap/default-connection-models';
 import { LoggingService } from '../../../services/logging/logging.service';
 import { ClsServiceManager } from 'nestjs-cls';
 
@@ -25,7 +26,9 @@ export class DatabaseConfigService implements SequelizeOptionsFactory {
       config.logging = this.logger();
     }
 
-    config.models = DefaultConnectionModels as never;
+    // @nest12-rollback: every connection received all registered (default) models.
+    // config.models = DefaultConnectionModels as never;
+    config.models = getConnectionModels(connectionName);
 
     return config;
   }
