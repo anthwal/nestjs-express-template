@@ -81,6 +81,9 @@ export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): any {
     // @nest12-rollback: consumer.apply(MethodChangeMiddleware).forRoutes('*');
     // Named wildcard syntax (path-to-regexp v8) used by Nest 11+ routers, including the Node adapter.
-    consumer.apply(MethodChangeMiddleware).forRoutes('*path');
+    // Braces make the wildcard optional, so the root path "/" matches too ('*path' needs a segment);
+    // this is what Nest 11 converted the legacy '*' to.
+    // @nest12-rollback: consumer.apply(MethodChangeMiddleware).forRoutes('*path');
+    consumer.apply(MethodChangeMiddleware).forRoutes('{*path}');
   }
 }

@@ -36,6 +36,13 @@ async function bootstrap() {
     AppModule,
     new NodeAdapter(),
   );
+  // On any shutdown signal Nest knows (undefined = all of ShutdownSignal: SIGTERM, SIGINT, SIGHUP, …):
+  // stop taking new connections, let in-flight requests finish, then run the onModuleDestroy /
+  // beforeApplicationShutdown / onApplicationShutdown hooks (database pool, etc.).
+  // useProcessExit: exit with process.exit() once the hooks finish, instead of Nest's default of
+  // re-raising the signal: a Node process running as PID 1 in a container ignores a signal it has no
+  // handler for, so the re-raised SIGTERM would do nothing and the container would wait for SIGKILL.
+  app.enableShutdownHooks(undefined, { useProcessExit: true });
   app.useLogger(app.get<LoggingService>(LoggingService));
   registerApplicationContext(app);
 
@@ -113,6 +120,12 @@ async function clusterStart() {
   // The cluster manager serves no HTTP; without an adapter NestFactory.create() falls back to Express.
   const app = await NestFactory.createApplicationContext(ClusterModule);
   const clusterService = app.get(SetupClusterService);
+  // Only a cluster primary has workers to stop (SetupClusterService.beforeApplicationShutdown). In a worker
+  // or a single process, the app created by bootstrap() listens for the signals instead.
+  if (clusterService.isClusterPrimary()) {
+    // useProcessExit: see bootstrap()
+    app.enableShutdownHooks(undefined, { useProcessExit: true });
+  }
   clusterService.start(bootstrap);
   return app;
 }

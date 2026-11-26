@@ -2,6 +2,7 @@ import { SequelizeModuleOptions } from '@nestjs/sequelize';
 import { ConnectionNames } from '../databases/connection-names';
 // @nest12-rollback: import { MailerOptions } from '@nestjs-modules/mailer';
 import type { MailAddress, SmtpTransportOptions } from '@nestjs/mail';
+import type { LocalDiskOptions, S3DiskOptions } from '@nestjs/storage';
 import { SessionOptions } from 'express-session';
 
 export interface SystemConfig {
@@ -83,9 +84,43 @@ export interface ViewConfig {
   templateCaching: boolean;
 }
 
-export type FilesystemNames = 'local';
+// @nest12-rollback: placeholder settings for the former (never implemented) filesystem layer.
+// export type FilesystemNames = 'local';
+// export interface FilesystemConfig {
+//   defaultDriver: FilesystemNames;
+// }
+
+/**
+ * Names of the storage disks the application can register
+ */
+export type FilesystemNames = 'local' | 's3';
+
+/**
+ * Storage settings, built from env in configs/filesystemConfig.ts and turned into
+ * @nestjs/storage disks by StorageConfigService (src/file-management/services/storage-config).
+ * Use a disk with `storage.disk(name)` / `@InjectDisk(name)`, uploads go to `uploadDisk`
+ * through the global Multer configuration (MulterConfigService).
+ *
+ * Adding a disk:
+ * 1. Add its name to FilesystemNames and an options key here (e.g. `archive?: S3DiskOptions`).
+ * 2. Read its env vars in configs/filesystemConfig.ts; declare them in src/node.d.ts and .env.example.
+ * 3. Register it in StorageConfigService.disks().
+ *
+ * Disks available in @nestjs/storage: LocalDisk (LocalDiskOptions), S3Disk (S3DiskOptions) for
+ * AWS S3 and S3-compatible stores (Cloudflare R2, MinIO, Backblaze B2, Google Cloud Storage
+ * through its S3 interoperability endpoint) and InMemoryDisk for tests. Anything else: a class
+ * extending StorageDisk from @nestjs/storage. See https://docs.nestjs.com/application/file-storage.
+ */
 export interface FilesystemConfig {
-  defaultDriver: FilesystemNames;
+  /** Disk used when none is named */
+  default: FilesystemNames;
+  /** Disk that file uploads (FileInterceptor & co.) are stored on */
+  uploadDisk: FilesystemNames;
+  /** Largest accepted upload, in bytes */
+  maxUploadSize: number;
+  local: LocalDiskOptions;
+  /** Only set when FILESYSTEM_S3_BUCKET is configured */
+  s3?: S3DiskOptions;
 }
 
 export interface CorsConfig {

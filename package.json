@@ -33,6 +33,7 @@
     "@nestjs/passport": "^12.0.2",
     "@nestjs/platform-node": "^12.6.0",
     "@nestjs/sequelize": "^12.0.1",
+    "@nestjs/storage": "0.0.5",
     "@nestjs/swagger": "^12.1.2",
     "@nestjs/terminus": "^12.2.0",
     "accepts": "^2.0.0",
@@ -101,6 +102,7 @@
     "@nestjs/platform-express": "^12.6.0",
     "helmet": "^8.1.0",
     "nestjs-command": "^3.1.5",
+    "nestjs-form-data": "^1.9.93",
     "nodemailer": "^7.0.12",
     "swagger-ui-express": "^5.0.1"
   },

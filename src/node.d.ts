@@ -39,6 +39,19 @@ declare global {
       ALLOWED_ORIGINS?: string;
       VIEW_TEMPLATE_CACHING?: 'true' | 'false';
       SESSION_SECURE_COOKIE?: 'true' | 'false';
+      /** Disk used when none is named (default: local) */
+      FILESYSTEM_DISK?: 'local' | 's3';
+      /** Disk uploads are stored on (default: FILESYSTEM_DISK) */
+      FILESYSTEM_UPLOAD_DISK?: 'local' | 's3';
+      /** Largest accepted upload in bytes (default: 10 MiB) */
+      FILESYSTEM_MAX_UPLOAD_SIZE?: `${number}`;
+      /** Registers the s3 disk when set */
+      FILESYSTEM_S3_BUCKET?: string;
+      FILESYSTEM_S3_REGION?: string;
+      /** S3-compatible stores: R2, MinIO, B2, GCS interoperability */
+      FILESYSTEM_S3_ENDPOINT?: string;
+      FILESYSTEM_S3_FORCE_PATH_STYLE?: 'true' | 'false';
+      FILESYSTEM_S3_PUBLIC_URL?: string;
     }
   }
 }
