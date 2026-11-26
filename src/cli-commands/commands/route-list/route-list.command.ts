@@ -35,10 +35,18 @@ export class RouteListCommand extends CommandRunner {
   }
 
   public async run(): Promise<void> {
-    this.logger.log('List Of Routes are');
-    this.logger.log('-------------START OF ROUTE LIST--------------------');
-    this.routes().forEach((route) => this.logger.log(route));
-    this.logger.log('-------------END OF ROUTE LIST----------------------');
+    this.logger.log('List Of Routes are', RouteListCommand.name);
+    this.logger.log(
+      '-------------START OF ROUTE LIST--------------------',
+      RouteListCommand.name,
+    );
+    this.routes().forEach((route) =>
+      this.logger.log(route, RouteListCommand.name),
+    );
+    this.logger.log(
+      '-------------END OF ROUTE LIST----------------------',
+      RouteListCommand.name,
+    );
   }
 
   /**

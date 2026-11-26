@@ -58,15 +58,20 @@ describe('RouteListCommand', () => {
     );
   });
 
-  it('should log the routes between the list markers', async () => {
+  it('should log the routes between the list markers, with the command as context', async () => {
     await command.run();
 
     expect(logger.log).toHaveBeenCalledWith(
       '-------------START OF ROUTE LIST--------------------',
+      RouteListCommand.name,
     );
-    expect(logger.log).toHaveBeenCalledWith('POST /media');
+    expect(logger.log).toHaveBeenCalledWith(
+      'POST /media',
+      RouteListCommand.name,
+    );
     expect(logger.log).toHaveBeenLastCalledWith(
       '-------------END OF ROUTE LIST----------------------',
+      RouteListCommand.name,
     );
   });
 });

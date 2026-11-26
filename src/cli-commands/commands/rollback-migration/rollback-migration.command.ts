@@ -6,6 +6,7 @@ import {
   ConnectionCommandRunner,
 } from '../../runners/connection-command-runner/connection-command-runner';
 import { CommandConnectionService } from '../../services/command-connection/command-connection.service';
+import { MigrationLogger } from '../../loggers/migration-logger/migration-logger';
 
 interface RollbackMigrationOptions extends ConnectionCommandOptions {
   till?: number;
@@ -61,7 +62,7 @@ export class RollbackMigrationCommand extends ConnectionCommandRunner {
       },
       context: connection.getQueryInterface(),
       storage: new SequelizeStorage({ sequelize: connection }),
-      logger: this.logger as any,
+      logger: new MigrationLogger(this.logger, RollbackMigrationCommand.name),
     });
     await umzug.down({
       step: typeof options.till === 'number' ? options.till : 1,

@@ -40,6 +40,15 @@ describe('GenerateOauthKeysCommand', () => {
     );
   });
 
+  it('should reject when a key cannot be saved', async () => {
+    jest.spyOn(command, 'savePrivateKey').mockResolvedValue(true);
+    jest
+      .spyOn(command, 'savePublicKey')
+      .mockRejectedValue(new Error('EACCES: permission denied'));
+
+    await expect(command.run()).rejects.toThrow('EACCES: permission denied');
+  });
+
   it('should store keys in the storage directory', () => {
     expect(command.filePath('private-key.pem')).toEqual(
       join(process.cwd(), 'storage', 'private-key.pem'),

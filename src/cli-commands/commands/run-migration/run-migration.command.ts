@@ -7,6 +7,7 @@ import {
   ConnectionCommandRunner,
 } from '../../runners/connection-command-runner/connection-command-runner';
 import { CommandConnectionService } from '../../services/command-connection/command-connection.service';
+import { MigrationLogger } from '../../loggers/migration-logger/migration-logger';
 
 @Injectable()
 @Command({
@@ -57,7 +58,7 @@ export class RunMigrationCommand extends ConnectionCommandRunner {
       },
       context: connection.getQueryInterface(),
       storage: new SequelizeStorage({ sequelize: connection }),
-      logger: this.logger as any,
+      logger: new MigrationLogger(this.logger, RunMigrationCommand.name),
     });
     return umzug.up();
   }

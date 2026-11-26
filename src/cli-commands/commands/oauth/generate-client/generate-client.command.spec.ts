@@ -3,7 +3,6 @@ import { Logger } from '@nestjs/common';
 import { GenerateClientCommand } from './generate-client.command';
 import { ClientRepoService } from '../../../../auth/services/oauth/client-repo/client-repo.service';
 import { GrantTypes } from '../../../../auth/grant-types/grant-type-implementation';
-import { ClsModule } from 'nestjs-cls';
 
 describe('GenerateClientCommand', () => {
   let command: GenerateClientCommand;
@@ -13,15 +12,12 @@ describe('GenerateClientCommand', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
-      // @UseCls needs an initialised ClsModule, as the CLI has after app.init()
-      imports: [ClsModule.forRoot({ global: true })],
       providers: [
         GenerateClientCommand,
         { provide: ClientRepoService, useValue: clientRepo },
         { provide: Logger, useValue: logger },
       ],
     }).compile();
-    await module.init();
 
     command = module.get<GenerateClientCommand>(GenerateClientCommand);
   });
@@ -42,7 +38,7 @@ describe('GenerateClientCommand', () => {
         clientSecret: 'client-secret',
         grantType: GrantTypes.PKCE,
       },
-      'Client',
+      GenerateClientCommand.name,
     );
   });
 

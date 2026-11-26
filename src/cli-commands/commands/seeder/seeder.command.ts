@@ -66,13 +66,13 @@ export class SeederCommand extends CommandRunner {
       ) {
         this.log.debug(
           `Skipping ${seeder.name}, it seeds connection ${String(seederInstance.connection)}`,
-          'Seeder',
+          SeederCommand.name,
         );
         continue;
       }
-      this.log.log(`Seeding for ${seeder.name}`, 'Seeder');
+      this.log.log(`Seeding for ${seeder.name}`, SeederCommand.name);
       await seederInstance.seed();
-      this.log.log(`Seeding completed for ${seeder.name}`, 'Seeder');
+      this.log.log(`Seeding completed for ${seeder.name}`, SeederCommand.name);
     }
   }
 
@@ -85,7 +85,10 @@ export class SeederCommand extends CommandRunner {
         continue;
       }
 
-      this.log.debug(`The value for input ${key} is ${value}`, 'Seeder');
+      this.log.debug(
+        `The value for input ${key} is ${value}`,
+        SeederCommand.name,
+      );
       if (value) {
         this.log.debug(
           `since value for input ${key} is ${value} hence adding following seeders ${InputSeedersMapping[
@@ -93,7 +96,7 @@ export class SeederCommand extends CommandRunner {
           ]
             .map((seeder) => seeder.name)
             .join(',')}`,
-          'Seeder',
+          SeederCommand.name,
         );
         SeederCommand.SeedMaps.push(...InputSeedersMapping[key]);
       }

@@ -8,6 +8,7 @@ import {
   ConnectionCommandRunner,
 } from '../../runners/connection-command-runner/connection-command-runner';
 import { CommandConnectionService } from '../../services/command-connection/command-connection.service';
+import { MigrationLogger } from '../../loggers/migration-logger/migration-logger';
 
 @Injectable()
 @Command({
@@ -48,7 +49,7 @@ export class MakeMigrationCommand extends ConnectionCommandRunner {
       create: {
         template: (filepath) => [[filepath, stubFileContents]],
       },
-      logger: this.logger as any,
+      logger: new MigrationLogger(this.logger, MakeMigrationCommand.name),
     });
 
     const prefix = new Intl.DateTimeFormat('en', {
