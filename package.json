@@ -29,7 +29,7 @@
     "@nestjs/core": "^12.6.0",
     "@nestjs/event-emitter": "^12.0.3",
     "@nestjs/jwt": "^12.0.5",
-    "@nestjs/mail": "^0.0.2",
+    "@nestjs/mail": "0.0.2",
     "@nestjs/passport": "^12.0.2",
     "@nestjs/platform-node": "^12.6.0",
     "@nestjs/sequelize": "^12.0.1",
@@ -45,7 +45,6 @@
     "nest-commander": "^3.21.0",
     "nestjs-cls": "^7.0.2",
     "nestjs-sequelize-paginate": "^1.0.0",
-    "nodemailer": "^7.0.12",
     "passport": "^0.7.0",
     "passport-custom": "^1.2.1",
     "passport-jwt": "^4.0.1",
@@ -98,15 +97,18 @@
     "tinker": "nest start --entryFile tinker"
   },
   "removedDependencies": {
+    "@nestjs-modules/mailer": "^1.11.2",
     "@nestjs/platform-express": "^12.6.0",
     "helmet": "^8.1.0",
     "nestjs-command": "^3.1.5",
+    "nodemailer": "^7.0.12",
     "swagger-ui-express": "^5.0.1"
   },
   "removedDevDependencies": {
     "@eslint/eslintrc": "^3.2.0",
     "@eslint/js": "^9.18.0",
     "@types/express": "^5.0.6",
+    "@types/nodemailer": "^7.0.4",
     "eslint": "^9.39.2",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.4",

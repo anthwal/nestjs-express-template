@@ -21,8 +21,16 @@ declare global {
       MAIL_DRIVER: `smtp` | 'log';
       MAIL_FROM_NAME: string;
       MAIL_FROM_ADDRESS: string;
+      /** @deprecated fallback for MAIL_FROM_ADDRESS, read by older versions of the template */
+      MAIL_FROM_EMAIL?: string;
       MAIL_SMTP_HOST?: string;
       MAIL_SMTP_PORT?: string;
+      MAIL_SMTP_SECURE?: 'true' | 'false';
+      MAIL_SMTP_STARTTLS?: 'required' | 'opportunistic' | 'never';
+      /** JSON object of node:tls connection options */
+      MAIL_SMTP_TLS?: string;
+      MAIL_USERNAME?: string;
+      MAIL_PASSWORD?: string;
       SESSION_DRIVER: 'file' | 'memory';
       SESSION_NAME?: string;
       SESSION_RESAVE?: 'false' | 'true';
