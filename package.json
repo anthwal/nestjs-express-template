@@ -21,7 +21,7 @@
     "test:debug": "node --experimental-vm-modules --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
     "app:command": "ts-node --swc --files src/cli.ts",
-    "tinker": "nest start --entryFile tinker"
+    "tinker": "ts-node --swc --files src/tinker.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.0",
@@ -39,8 +39,10 @@
     "bcrypt": "^5.1.1",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
+    "commander": "11.1.0",
     "connect-flash": "^0.1.1",
     "express-session": "^1.19.0",
+    "nest-commander": "^3.21.0",
     "nestjs-cls": "^7.0.2",
     "nestjs-sequelize-paginate": "^1.0.0",
     "nodemailer": "^7.0.12",
@@ -80,6 +82,7 @@
     "@types/twig": "^1.12.17",
     "jest": "^30.5.2",
     "mockdate": "^3.0.5",
+    "nest-commander-testing": "^3.6.0",
     "oxlint": "^1.95.0",
     "oxlint-tsgolint": "^7.0.2008",
     "prettier": "^3.10.1",
@@ -90,10 +93,14 @@
     "tsconfig-paths": "^4.2.0",
     "typescript": "^6.0.3"
   },
-  "//rollback": "Packages removed during the NestJS 12 migration (@nest12-rollback). npm ignores these sections; move an entry back into dependencies/devDependencies to roll it back.",
+  "//rollback": "Packages and scripts replaced during the NestJS 12 migration (@nest12-rollback). npm ignores these sections; move an entry back into dependencies/devDependencies/scripts to roll it back.",
+  "removedScripts": {
+    "tinker": "nest start --entryFile tinker"
+  },
   "removedDependencies": {
     "@nestjs/platform-express": "^12.6.0",
     "helmet": "^8.1.0",
+    "nestjs-command": "^3.1.5",
     "swagger-ui-express": "^5.0.1"
   },
   "removedDevDependencies": {
