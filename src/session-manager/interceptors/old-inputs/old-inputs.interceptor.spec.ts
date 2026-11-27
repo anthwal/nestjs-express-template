@@ -1,11 +1,20 @@
 import { OldInputsInterceptor } from './old-inputs.interceptor';
 import { firstValueFrom, of } from 'rxjs';
+import { FlashService } from '../../services/flash/flash.service';
+
+// The specs mock connect-flash's request.flash(); this FlashService forwards to that mock
+const requestFlash = {
+  pull: (request: any, key: string) => request.flash(key),
+  add: (request: any, key: string, ...messages: string[]) =>
+    request.flash(key, ...messages),
+} as unknown as FlashService;
 
 describe('OldInputsInterceptor', () => {
   let interceptor: OldInputsInterceptor;
 
   beforeEach(() => {
-    interceptor = new OldInputsInterceptor();
+    // @nest12-rollback: interceptor = new OldInputsInterceptor();
+    interceptor = new OldInputsInterceptor(requestFlash);
   });
 
   it('should be defined', () => {

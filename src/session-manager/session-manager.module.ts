@@ -5,6 +5,8 @@ import { IntendManagerService } from './services/intend-manager/intend-manager.s
 import { RedirectFromLoginFilter } from './filters/redirect-to-login/redirect-to-login.filter';
 import { SetupIntendInterceptor } from './interceptors/setup-intend/setup-intend.interceptor';
 import { KillForApiInterceptor } from './interceptors/kill-for-api/kill-for-api.interceptor';
+import { FlashService } from './services/flash/flash.service';
+import { ErrorValidationFormatFilter } from '../helpers/filters/error-validation-format/error-validation-format.filter';
 
 @Module({
   providers: [
@@ -14,6 +16,9 @@ import { KillForApiInterceptor } from './interceptors/kill-for-api/kill-for-api.
     RedirectFromLoginFilter,
     SetupIntendInterceptor,
     KillForApiInterceptor,
+    FlashService,
+    // Flashes validation errors for the next page, so it needs FlashService (main.ts: app.get())
+    ErrorValidationFormatFilter,
   ],
   exports: [
     SessionConfigService,
@@ -22,6 +27,8 @@ import { KillForApiInterceptor } from './interceptors/kill-for-api/kill-for-api.
     RedirectFromLoginFilter,
     SetupIntendInterceptor,
     KillForApiInterceptor,
+    FlashService,
+    ErrorValidationFormatFilter,
   ],
 })
 export class SessionManagerModule {}

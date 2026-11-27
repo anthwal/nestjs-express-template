@@ -16,6 +16,7 @@ import {
 } from '../../../session-manager/constants';
 import { ValidationErrorsFormat } from '../../../interfaces/validation-errors-format';
 import { RequestNegotiation } from '../../utils/request-negotiation/request-negotiation';
+import { FlashService } from '../../../session-manager/services/flash/flash.service';
 
 interface DefaultValidationError {
   statusCode: number;
@@ -25,6 +26,17 @@ interface DefaultValidationError {
 
 @Catch(UnprocessableEntityException)
 export class ErrorValidationFormatFilter implements ExceptionFilter {
+  /**
+   * Inputs never flashed back to the form: the session store would hold them in plain text
+   */
+  protected dontFlash = [
+    'password',
+    'password_confirmation',
+    'current_password',
+  ];
+
+  constructor(private readonly flash: FlashService) {}
+
   catch(exception: UnprocessableEntityException, host: ArgumentsHost) {
     const response = host.switchToHttp().getResponse<Response>();
     const request = host.switchToHttp().getRequest<Request>();
@@ -44,10 +56,23 @@ export class ErrorValidationFormatFilter implements ExceptionFilter {
       });
       return;
     }
-    request.flash(SESSION_VALIDATION_ERROR_KEY);
-    request.flash(SESSION_VALIDATION_INPUTS);
-    request.flash(SESSION_VALIDATION_ERROR_KEY, JSON.stringify(errors));
-    request.flash(SESSION_VALIDATION_INPUTS, JSON.stringify(request.body));
+    // @nest12-rollback: connect-flash; the whole body (passwords included) was flashed as old inputs
+    // request.flash(SESSION_VALIDATION_ERROR_KEY);
+    // request.flash(SESSION_VALIDATION_INPUTS);
+    // request.flash(SESSION_VALIDATION_ERROR_KEY, JSON.stringify(errors));
+    // request.flash(SESSION_VALIDATION_INPUTS, JSON.stringify(request.body));
+    this.flash.pull(request, SESSION_VALIDATION_ERROR_KEY);
+    this.flash.pull(request, SESSION_VALIDATION_INPUTS);
+    this.flash.add(
+      request,
+      SESSION_VALIDATION_ERROR_KEY,
+      JSON.stringify(errors),
+    );
+    this.flash.add(
+      request,
+      SESSION_VALIDATION_INPUTS,
+      JSON.stringify(this.flashableInputs(request.body)),
+    );
     const sessionPreviousUrl =
       (request.session as never as { _previous?: { url?: string } })._previous
         ?.url || '/';
@@ -59,6 +84,20 @@ export class ErrorValidationFormatFilter implements ExceptionFilter {
     request.session.save(() => {
       response.redirect(previousUrl);
     });
+  }
+
+  /**
+   * The submitted inputs, without the ones listed in dontFlash
+   * @param body
+   */
+  public flashableInputs(body: unknown): unknown {
+    if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+      return body;
+    }
+
+    return Object.fromEntries(
+      Object.entries(body).filter(([key]) => !this.dontFlash.includes(key)),
+    );
   }
 
   /**

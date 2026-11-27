@@ -11,5 +11,7 @@ declare module 'express-session' {
     _previous?: {
       url: string | null;
     };
+    /** Flash messages by key, managed by FlashService (same field connect-flash used) */
+    flash?: Record<string, string[]>;
   }
 }

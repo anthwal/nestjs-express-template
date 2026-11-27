@@ -1,11 +1,20 @@
 import { SessionErrorValidationInterceptor } from './session-error-validation.interceptor';
+import { FlashService } from '../../services/flash/flash.service';
 import { firstValueFrom, of } from 'rxjs';
+
+// The specs mock connect-flash's request.flash(); this FlashService forwards to that mock
+const requestFlash = {
+  pull: (request: any, key: string) => request.flash(key),
+  add: (request: any, key: string, ...messages: string[]) =>
+    request.flash(key, ...messages),
+} as unknown as FlashService;
 
 describe('SessionErrorValidationInterceptor', () => {
   let interceptor: SessionErrorValidationInterceptor;
 
   beforeEach(() => {
-    interceptor = new SessionErrorValidationInterceptor();
+    // @nest12-rollback: interceptor = new SessionErrorValidationInterceptor();
+    interceptor = new SessionErrorValidationInterceptor(requestFlash);
   });
 
   it('should be defined', () => {

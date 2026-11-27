@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 // @nest12-rollback: import { Request } from 'express';
 import { NodeRequest as Request } from '@nestjs/platform-node';
 import { SESSION_FLASH_INTENDS_KEY } from '../../constants';
+import { FlashService } from '../flash/flash.service';
 
 export interface IntendContent {
   url: string | null;
@@ -12,6 +13,8 @@ export class IntendManagerService {
   private defaultIntend: IntendContent = {
     url: null,
   };
+
+  constructor(private readonly flash: FlashService) {}
 
   public getDefaultValue(): IntendContent {
     return this.defaultIntend;
@@ -29,7 +32,8 @@ export class IntendManagerService {
    * @param request
    */
   public setupIntend(request: Request): void {
-    const intendFlashContent = request.flash(this.intendFlashKey());
+    // @nest12-rollback: const intendFlashContent = request.flash(this.intendFlashKey());
+    const intendFlashContent = this.flash.pull(request, this.intendFlashKey());
     if (intendFlashContent.length === 0) {
       this.updateContent(request, this.getDefaultValue());
       return;
@@ -50,15 +54,17 @@ export class IntendManagerService {
   public getIntend(request: Request): IntendContent {
     let intendContent: IntendContent;
     try {
+      // @nest12-rollback: intendContent = JSON.parse(request.flash(this.intendFlashKey())[0]) as IntendContent;
       intendContent = JSON.parse(
-        request.flash(this.intendFlashKey())[0],
+        this.flash.pull(request, this.intendFlashKey())[0],
       ) as IntendContent;
     } catch {
       // if for any case the get action fails the intend action should be re initialized
       // also sine a flash action to get value has been created the value will auto result in blank
       this.setupIntend(request);
+      // @nest12-rollback: intendContent = JSON.parse(request.flash(this.intendFlashKey())[0]) as IntendContent;
       intendContent = JSON.parse(
-        request.flash(this.intendFlashKey())[0],
+        this.flash.pull(request, this.intendFlashKey())[0],
       ) as IntendContent;
     }
 
@@ -74,7 +80,8 @@ export class IntendManagerService {
    * @protected
    */
   public updateContent(request: Request, content: IntendContent): void {
-    request.flash(this.intendFlashKey(), JSON.stringify(content));
+    // @nest12-rollback: request.flash(this.intendFlashKey(), JSON.stringify(content));
+    this.flash.add(request, this.intendFlashKey(), JSON.stringify(content));
   }
 
   /**

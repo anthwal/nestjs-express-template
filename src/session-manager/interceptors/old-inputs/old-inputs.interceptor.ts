@@ -9,12 +9,16 @@ import { Observable } from 'rxjs';
 import { NodeRequest as Request } from '@nestjs/platform-node';
 import { SESSION_VALIDATION_INPUTS } from '../../constants';
 import { map } from 'rxjs/operators';
+import { FlashService } from '../../services/flash/flash.service';
 
 @Injectable()
 export class OldInputsInterceptor implements NestInterceptor {
+  constructor(private readonly flash: FlashService) {}
+
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const request = context.switchToHttp().getRequest<Request>();
-    const flashMessage = request.flash(SESSION_VALIDATION_INPUTS);
+    // @nest12-rollback: const flashMessage = request.flash(SESSION_VALIDATION_INPUTS);
+    const flashMessage = this.flash.pull(request, SESSION_VALIDATION_INPUTS);
     let oldInputs: string | undefined | { [key: string]: any } = {};
 
     if (flashMessage.length > 0) {

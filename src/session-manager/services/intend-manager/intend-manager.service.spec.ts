@@ -1,13 +1,25 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { IntendManagerService } from './intend-manager.service';
+import { FlashService } from '../flash/flash.service';
 import { SESSION_FLASH_INTENDS_KEY } from '../../constants';
+
+// The specs mock connect-flash's request.flash(); this FlashService forwards to that mock
+const requestFlash = {
+  pull: (request: any, key: string) => request.flash(key),
+  add: (request: any, key: string, ...messages: string[]) =>
+    request.flash(key, ...messages),
+} as unknown as FlashService;
 
 describe('IntendManagerService', () => {
   let service: IntendManagerService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [IntendManagerService],
+      // @nest12-rollback: providers: [IntendManagerService],
+      providers: [
+        IntendManagerService,
+        { provide: FlashService, useValue: requestFlash },
+      ],
     }).compile();
 
     service = module.get<IntendManagerService>(IntendManagerService);

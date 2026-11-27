@@ -23,7 +23,7 @@ import { ErrorValidationFormatFilter } from './helpers/filters/error-validation-
 import { LoggingService } from './services/logging/logging.service';
 // @nest12-rollback: import helmet from 'helmet';
 import { SessionConfigService } from './session-manager/services/session-config/session-config.service';
-import flash from 'connect-flash';
+// @nest12-rollback: import flash from 'connect-flash'; (replaced by FlashService)
 import { SessionMapPreviousUrlInterceptor } from './session-manager/interceptors/session-map-previous-url/session-map-previous-url-interceptor.service';
 import { RedirectFromLoginFilter } from './session-manager/filters/redirect-to-login/redirect-to-login.filter';
 import { SetupIntendInterceptor } from './session-manager/interceptors/setup-intend/setup-intend.interceptor';
@@ -89,13 +89,15 @@ async function bootstrap() {
     }),
   );
 
-  app.useGlobalFilters(new ErrorValidationFormatFilter());
+  // @nest12-rollback: app.useGlobalFilters(new ErrorValidationFormatFilter());
+  // From DI: the filter flashes through FlashService
+  app.useGlobalFilters(app.get(ErrorValidationFormatFilter));
   app.useGlobalFilters(app.get(RedirectFromLoginFilter));
   app.enableVersioning({ type: VersioningType.URI, prefix: 'api/v' });
   setupApiDocumentation(app);
 
   app.use(await app.get<SessionConfigService>(SessionConfigService).session());
-  app.use(flash());
+  // @nest12-rollback: app.use(flash()); (FlashService reads and writes session.flash directly)
   app.useGlobalInterceptors(
     app.get(NotFoundConverterInterceptor),
     app.get(SessionMapPreviousUrlInterceptor),

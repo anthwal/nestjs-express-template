@@ -19,9 +19,10 @@ import { LoggingService } from '../src/services/logging/logging.service';
 import { SessionConfigService } from '../src/session-manager/services/session-config/session-config.service';
 import { TransactionProviderService } from '../src/transaction-manager/services/transaction-provider/transaction-provider.service';
 import { RedirectFromLoginFilter } from '../src/session-manager/filters/redirect-to-login/redirect-to-login.filter';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
-import flash from 'connect-flash';
+// @nest12-rollback: connect-flash replaced by FlashService
+// // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// // @ts-ignore
+// import flash from 'connect-flash';
 import { SessionMapPreviousUrlInterceptor } from '../src/session-manager/interceptors/session-map-previous-url/session-map-previous-url-interceptor.service';
 import { SetupIntendInterceptor } from '../src/session-manager/interceptors/setup-intend/setup-intend.interceptor';
 // @nest12-rollback: import helmet from 'helmet';
@@ -85,11 +86,12 @@ export async function basicE2eSetup(
       },
     }),
   );
-  app.useGlobalFilters(new ErrorValidationFormatFilter());
+  // @nest12-rollback: app.useGlobalFilters(new ErrorValidationFormatFilter());
+  app.useGlobalFilters(app.get(ErrorValidationFormatFilter));
   app.useGlobalFilters(app.get(RedirectFromLoginFilter));
 
   app.use(await app.get<SessionConfigService>(SessionConfigService).session());
-  app.use(flash());
+  // @nest12-rollback: app.use(flash());
   app.useGlobalInterceptors(
     app.get(NotFoundConverterInterceptor),
     app.get(SessionMapPreviousUrlInterceptor),
@@ -106,7 +108,8 @@ export async function basicE2eSetup(
   app.setBaseViewsDir(viewConfig.viewPath);
   app.setViewEngine('twig');
 
-  app.useGlobalFilters(new ErrorValidationFormatFilter());
+  // @nest12-rollback: app.useGlobalFilters(new ErrorValidationFormatFilter());
+  app.useGlobalFilters(app.get(ErrorValidationFormatFilter));
 
   if (config.appInitHook) {
     await config.appInitHook(app);
