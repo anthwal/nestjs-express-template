@@ -23,7 +23,7 @@ import { PassportModule } from '@nestjs/passport';
 import { MethodChangeMiddleware } from './helpers/middlewares/method-change/method-change.middleware';
 import { ModelBootstrapModule } from './databases/model-bootstrap/model-bootstrap.module';
 import { FileManagementModule } from './file-management/file-management.module';
-import { PaginateOverwriteModule } from './paginate-overwrite/paginate-overwrite.module';
+// @nest12-rollback: import { PaginateOverwriteModule } from './paginate-overwrite/paginate-overwrite.module';
 import { UrlManagementModule } from './url-management/url-management.module';
 import { ClsModule } from 'nestjs-cls';
 // @nest12-rollback: import { Request, Response } from 'express';
@@ -31,6 +31,9 @@ import {
   NodeRequest as Request,
   NodeResponse as Response,
 } from '@nestjs/platform-node';
+import { PaginationModule } from './pagination/pagination.module';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { SystemConfig } from './environment/environment-types.interface';
 
 @Module({
   imports: [
@@ -56,7 +59,7 @@ import {
     // @nest12-rollback: ModelBootstrapModule,
     // forRoot() runs after all of AppModule's imports (and every model file) are loaded.
     ModelBootstrapModule.forRoot(),
-    PaginateOverwriteModule,
+    // @nest12-rollback: PaginateOverwriteModule, (replaced by PaginationModule)
     HealthModule,
     DocumentationHelperModule,
     CommonModule,
@@ -69,6 +72,14 @@ import {
     UserModule,
     FileManagementModule,
     UrlManagementModule,
+    // Global; links (showUrl) start with APP_URL
+    PaginationModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        url: config.getOrThrow<SystemConfig>('system').url,
+      }),
+    }),
   ],
   controllers: [AppController],
   providers: [
