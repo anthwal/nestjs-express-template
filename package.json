@@ -37,7 +37,7 @@
     "@nestjs/swagger": "^12.1.2",
     "@nestjs/terminus": "^12.2.0",
     "accepts": "^2.0.0",
-    "bcrypt": "^5.1.1",
+    "argon2": "^0.45.2",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "commander": "11.1.0",
@@ -70,7 +70,6 @@
     "@swc/core": "^1.16.22",
     "@swc/jest": "^0.2.39",
     "@types/accepts": "^1.3.7",
-    "@types/bcrypt": "^5.0.0",
     "@types/connect-flash": "^0.0.40",
     "@types/express-session": "^1.19.0",
     "@types/jest": "^30.0.0",
@@ -104,7 +103,8 @@
     "nestjs-command": "^3.1.5",
     "nestjs-form-data": "^1.9.93",
     "nodemailer": "^7.0.12",
-    "swagger-ui-express": "^5.0.1"
+    "swagger-ui-express": "^5.0.1",
+    "bcrypt": "^5.1.1"
   },
   "removedDevDependencies": {
     "@eslint/eslintrc": "^3.2.0",
@@ -114,7 +114,8 @@
     "eslint": "^9.39.2",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.4",
-    "typescript-eslint": "^8.20.0"
+    "typescript-eslint": "^8.20.0",
+    "@types/bcrypt": "^5.0.0"
   },
   "engines": {
     "node": ">=26"
@@ -166,6 +167,7 @@
     "bcrypt@5.1.1": true,
     "@swc/core@1.16.22": true,
     "@parcel/watcher@2.6.0": true,
-    "@scarf/scarf": false
+    "@scarf/scarf": false,
+    "argon2@0.45.2": true
   }
 }

@@ -21,6 +21,7 @@ import { MakeMigrationCommand } from './commands/make-migration/make-migration.c
 import { RunMigrationCommand } from './commands/run-migration/run-migration.command';
 import { RollbackMigrationCommand } from './commands/rollback-migration/rollback-migration.command';
 import { RefreshMigrationCommand } from './commands/refresh-migration/refresh-migration.command';
+import { StatusMigrationCommand } from './commands/status-migration/status-migration.command';
 import { RouteListCommand } from './commands/route-list/route-list.command';
 import { SeederCommand } from './commands/seeder/seeder.command';
 import { GenerateClientCommand } from './commands/oauth/generate-client/generate-client.command';
@@ -58,6 +59,7 @@ import { GenerateOauthKeysCommand } from './commands/oauth/generate-private-keys
     RunMigrationCommand,
     RollbackMigrationCommand,
     RefreshMigrationCommand,
+    StatusMigrationCommand,
     RouteListCommand,
     SeederCommand,
     GenerateClientCommand,
