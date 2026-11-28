@@ -74,7 +74,7 @@ describe('AuthService', () => {
 
   it('should return user when user is found and hash passes', async () => {
     const user: UserModel = {
-      id: 1,
+      id: '0193b6f0-0000-7000-8000-000000000001',
       email: FakedEmail,
       password: await hashService.createHash('password'),
     } as any;
@@ -90,7 +90,7 @@ describe('AuthService', () => {
 
   it('should return null when user is not found', async () => {
     const user: UserModel = {
-      id: 1,
+      id: '0193b6f0-0000-7000-8000-000000000001',
       email: FakedEmail,
       password: await hashService.createHash('password'),
     } as any;
@@ -107,7 +107,7 @@ describe('AuthService', () => {
 
   it('should return null when password hash do not match', async () => {
     const user: UserModel = {
-      id: 1,
+      id: '0193b6f0-0000-7000-8000-000000000001',
       email: FakedEmail,
       password: await hashService.createHash('passwordNotMatch'),
     } as any;
@@ -124,7 +124,7 @@ describe('AuthService', () => {
 
   it('should return the user model form service for the user id', async () => {
     const user: UserModel = {
-      id: 1,
+      id: '0193b6f0-0000-7000-8000-000000000001',
       email: FakedEmail,
       password: 'passwordHash',
     } as any;
@@ -164,7 +164,9 @@ describe('AuthService', () => {
         callback();
       });
 
-    const user: UserModel = { id: 1 } as any;
+    const user: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+    } as any;
     await service.mapSessionWithUser(session as unknown as MappedSession, user);
     expect(session).toEqual(
       expect.objectContaining({
@@ -193,7 +195,9 @@ describe('AuthService', () => {
         callback();
       });
 
-    const user: UserModel = { id: 1 } as any;
+    const user: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+    } as any;
     let errorThrown = false;
     try {
       await service.mapSessionWithUser(
@@ -211,11 +215,12 @@ describe('AuthService', () => {
   });
 
   it('should return user when searching for user by token', async () => {
+    const userId = '0193b6f0-0000-7000-8000-000000000001';
     const decodeSpy = jest
       .spyOn(jwtService, 'verifyAsync')
       .mockResolvedValue('decoded' as unknown as object);
-    const token: AccessTokenModel = { id: 'id', user_id: 1 } as any;
-    const user: UserModel = { id: 1 } as any;
+    const token: AccessTokenModel = { id: 'id', user_id: userId } as any;
+    const user: UserModel = { id: userId } as any;
     const findActiveToken = jest
       .spyOn(accessTokenRepo, 'findForActiveState')
       .mockReturnValue(Promise.resolve(token));
@@ -236,7 +241,10 @@ describe('AuthService', () => {
     const decodeSpy = jest
       .spyOn(jwtService, 'verifyAsync')
       .mockResolvedValue('decoded' as unknown as object);
-    const token: AccessTokenModel = { id: 'id', user_id: 1 } as any;
+    const token: AccessTokenModel = {
+      id: 'id',
+      user_id: '0193b6f0-0000-7000-8000-000000000001',
+    } as any;
     const findActiveToken = jest
       .spyOn(accessTokenRepo, 'findForActiveState')
       .mockReturnValue(Promise.resolve(token));

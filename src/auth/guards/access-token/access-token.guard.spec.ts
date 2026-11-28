@@ -96,7 +96,9 @@ describe('AccessTokenGuard', () => {
     const getBearerSpy = jest
       .spyOn(guard, 'getBearerToken')
       .mockReturnValue('test');
-    const user: UserModel = { id: 1 } as any;
+    const user: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+    } as any;
 
     const findTokenSpy = jest
       .spyOn(authService, 'findUserByToken')

@@ -102,7 +102,7 @@ describe('RefreshTokenService', () => {
       .spyOn(clientRepo, 'findForIdAndSecret')
       .mockReturnValue(Promise.resolve(client));
 
-    const token: RefreshTokenModel = { id: 1 } as any;
+    const token: RefreshTokenModel = { id: 'refresh-token-id' } as any;
 
     const findTokenSpy = jest
       .spyOn(authService, 'findRefreshToken')
@@ -191,7 +191,7 @@ describe('RefreshTokenService', () => {
       .mockReturnValue(Promise.resolve(dto));
 
     const token: RefreshTokenModel = {
-      id: 1,
+      id: 'refresh-token-id',
       expires_at: moment().subtract(1, 'day'),
     } as any;
 

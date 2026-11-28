@@ -5,6 +5,7 @@ import { CLS_ID, ClsService } from 'nestjs-cls';
 import { AppModule } from './app.module';
 import { LoggingService } from './services/logging/logging.service';
 import * as process from 'process';
+import { randomUUIDv7 } from 'node:crypto';
 import { NestNodeApplication, NodeAdapter } from '@nestjs/platform-node';
 
 void (async () => {
@@ -21,7 +22,8 @@ void (async () => {
   // inside one CLS context: every log line of this run carries the same [COMMAND-<uuid>] id.
   const cls = app.get(ClsService);
   await cls.run(async () => {
-    cls.set(CLS_ID, crypto.randomUUID());
+    // @nest12-rollback: cls.set(CLS_ID, crypto.randomUUID());
+    cls.set(CLS_ID, randomUUIDv7());
     cls.set('type', 'COMMAND');
     await CommandFactory.runApplication(app);
   });

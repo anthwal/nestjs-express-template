@@ -66,7 +66,7 @@ describe('AuthorizationController', () => {
 
   it('should verify pkce challenge for pkce grant type', async () => {
     const user = {
-      id: 1,
+      id: '0193b6f0-0000-7000-8000-000000000001',
     } as unknown as UserModel;
     const authorizationDto = new AuthorizationDto();
     authorizationDto.grant_type = GrantTypes.PKCE;
@@ -103,7 +103,7 @@ describe('AuthorizationController', () => {
 
   it('should verify code for authorization code grant type', async () => {
     const user = {
-      id: 1,
+      id: '0193b6f0-0000-7000-8000-000000000001',
     } as unknown as UserModel;
     const authorizationDto = new AuthorizationDto();
     authorizationDto.grant_type = GrantTypes.AuthorizationCode;

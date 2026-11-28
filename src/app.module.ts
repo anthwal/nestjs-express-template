@@ -4,6 +4,7 @@ import {
   Module,
   NestModule,
 } from '@nestjs/common';
+import { randomUUIDv7 } from 'node:crypto';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { EnvironmentModule } from './environment/environment.module';
@@ -50,7 +51,8 @@ import { SystemConfig } from './environment/environment-types.interface';
           res.setHeader('Request-Id', requestId);
           cls.set('type', 'REQUEST');
         },
-        idGenerator: () => crypto.randomUUID(),
+        // @nest12-rollback: idGenerator: () => crypto.randomUUID(),
+        idGenerator: () => randomUUIDv7(),
         generateId: true,
       },
     }),

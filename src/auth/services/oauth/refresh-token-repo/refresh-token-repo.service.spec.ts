@@ -124,7 +124,7 @@ describe('RefreshTokenRepoService', () => {
 
   it('should consume refresh token and generate new access and refresh token', async () => {
     const refreshToken: RefreshTokenModel = {
-      id: 1,
+      id: 'refresh-token-id',
       $get: (value: unknown) => value,
     } as any;
 
@@ -134,7 +134,9 @@ describe('RefreshTokenRepoService', () => {
       destroy: (value: unknown) => value,
     } as any;
 
-    const mappedUser: UserModel = { id: 1 } as any;
+    const mappedUser: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+    } as any;
 
     const currentRefreshTokenGetSpy = jest
       .spyOn(refreshToken, '$get')
@@ -210,7 +212,7 @@ describe('RefreshTokenRepoService', () => {
 
   it('should consume refresh token and generate new access and refresh token with default dates', async () => {
     const refreshToken: RefreshTokenModel = {
-      id: 1,
+      id: 'refresh-token-id',
       $get: (value: unknown) => value,
     } as any;
 
@@ -220,7 +222,9 @@ describe('RefreshTokenRepoService', () => {
       destroy: (value: unknown) => value,
     } as any;
 
-    const mappedUser: UserModel = { id: 1 } as any;
+    const mappedUser: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+    } as any;
 
     const currentRefreshTokenGetSpy = jest
       .spyOn(refreshToken, '$get')

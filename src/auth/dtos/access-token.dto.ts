@@ -43,7 +43,8 @@ export class AccessTokenDto {
   )
   @IsNotEmpty()
   @IsString()
-  @IsUUID(4)
+  // @nest12-rollback: @IsUUID(4)
+  @IsUUID(7)
   public client_id: string | null = null;
 
   @ApiProperty({

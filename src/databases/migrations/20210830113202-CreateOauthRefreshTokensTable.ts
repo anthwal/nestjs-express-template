@@ -24,7 +24,7 @@ export default {
         defaultValue: null,
       },
       access_token_id: {
-        type: DataType.STRING,
+        type: DataType.STRING(100),
         allowNull: false,
       },
       created_at: {

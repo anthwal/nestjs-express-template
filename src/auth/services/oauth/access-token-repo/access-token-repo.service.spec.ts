@@ -88,7 +88,9 @@ describe('AccessTokenRepoService', () => {
 
     const buildSpy = jest.spyOn(model, 'build').mockReturnValue(accessToken);
 
-    const user: UserModel = { id: 1 } as any;
+    const user: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+    } as any;
     const client: ClientModel = { id: 'test' } as any;
 
     const setpy = jest.spyOn(accessToken, 'set').mockReturnValue(accessToken);
@@ -129,7 +131,9 @@ describe('AccessTokenRepoService', () => {
 
     const buildSpy = jest.spyOn(model, 'build').mockReturnValue(accessToken);
 
-    const user: UserModel = { id: 1 } as any;
+    const user: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+    } as any;
     const client: ClientModel = { id: 'test' } as any;
 
     const setpy = jest.spyOn(accessToken, 'set').mockReturnValue(accessToken);

@@ -70,7 +70,9 @@ describe('OauthController', () => {
   });
 
   it('should login user by generating tokens', async () => {
-    const user: UserModel = { id: 1 } as any;
+    const user: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+    } as any;
     const client: ClientModel = { id: 'client' } as any;
     const authContent = { user, client };
     const transaction = null as unknown as Transaction;

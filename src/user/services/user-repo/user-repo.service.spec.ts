@@ -36,7 +36,10 @@ describe('UserRepoService', () => {
   });
 
   it('should return user model by email when found', async () => {
-    const userModel: UserModel = { id: 1, email: FakedEmail } as any;
+    const userModel: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+      email: FakedEmail,
+    } as any;
     const findOneSpy = jest
       .spyOn(model, 'findOne')
       .mockReturnValueOnce(Promise.resolve(userModel));
@@ -54,7 +57,10 @@ describe('UserRepoService', () => {
   });
 
   it('should return null when find by email fails to find user', async () => {
-    const userModel: UserModel = { id: 1, email: FakedEmail } as any;
+    const userModel: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+      email: FakedEmail,
+    } as any;
     const findOneSpy = jest
       .spyOn(model, 'findOne')
       .mockReturnValueOnce(Promise.resolve(null));
@@ -72,7 +78,10 @@ describe('UserRepoService', () => {
   });
 
   it('should find the user by id', async () => {
-    const userModel: UserModel = { id: 1, email: FakedEmail } as any;
+    const userModel: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+      email: FakedEmail,
+    } as any;
     const findSpy = jest
       .spyOn(model, 'findByPk')
       .mockReturnValueOnce(Promise.resolve(userModel));
@@ -90,7 +99,10 @@ describe('UserRepoService', () => {
   });
 
   it('should find the user by id without rejecting when missing', async () => {
-    const userModel: UserModel = { id: 1, email: FakedEmail } as any;
+    const userModel: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+      email: FakedEmail,
+    } as any;
     const findSpy = jest
       .spyOn(model, 'findByPk')
       .mockReturnValueOnce(Promise.resolve(userModel));
@@ -108,7 +120,10 @@ describe('UserRepoService', () => {
   });
 
   it('should return user when find by email results in user', async () => {
-    const userModel: UserModel = { id: 1, email: FakedEmail } as any;
+    const userModel: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+      email: FakedEmail,
+    } as any;
 
     const transaction = undefined;
 

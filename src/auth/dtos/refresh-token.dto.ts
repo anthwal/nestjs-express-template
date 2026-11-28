@@ -9,7 +9,8 @@ export class RefreshTokenDto {
 
   @ApiProperty()
   @IsNotEmpty()
-  @IsUUID()
+  // @nest12-rollback: @IsUUID()
+  @IsUUID(7)
   public client_id: string;
 
   @ApiProperty()

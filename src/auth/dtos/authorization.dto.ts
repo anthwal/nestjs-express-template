@@ -19,7 +19,8 @@ export class AuthorizationDto {
   public grant_type: GrantTypes;
 
   @IsNotEmpty()
-  @IsUUID()
+  // @nest12-rollback: @IsUUID()
+  @IsUUID(7)
   @ClientIdExists()
   public client_id: string;
 
