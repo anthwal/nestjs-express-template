@@ -82,3 +82,53 @@ export interface SegmentedPaginateResult<M> {
 
 export type PaginateResult<M> =
   SimplePaginateResult<M> | SegmentedPaginateResult<M>;
+
+/** Sort direction of a cursor sort column */
+export type CursorDirection = 'ASC' | 'DESC';
+
+/**
+ * Options of one CursorPaginationService.findAllCursorPaginate() call; they override the module options
+ * (defaultOffset / maxOffset are the default / largest `limit`, showOffset keeps `limit` in the links;
+ * the module's `structure` does not apply: cursor results always have one shape).
+ */
+export interface CursorPaginateOptions<M extends Model = Model> {
+  model?: ModelStatic<M>;
+  /** The cursor from the request (nextCursor / prevCursor of an earlier result). Unset: first page */
+  cursor?: string | null;
+  /** Items per page */
+  limit?: number | null;
+  /**
+   * Sort columns (model attributes, NOT NULL). The primary key is added as the last column when missing,
+   * so the order is always unique. Default: primary key ascending.
+   */
+  order?: [attribute: string, direction: CursorDirection][];
+  path?: string;
+  url?: string | null;
+  showUrl?: boolean;
+  /** Keep the requested limit in the links */
+  showLimit?: boolean;
+}
+
+export interface CursorPaginateMeta {
+  /** Items per page */
+  limit: number;
+  /** Items on this page */
+  itemCount: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+  nextCursor: string | null;
+  prevCursor: string | null;
+}
+
+export interface CursorPaginateLinks {
+  nextUrl: string | null;
+  prevUrl: string | null;
+  firstUrl: string;
+}
+
+/** One shape only (no `structure` option): links are present when showUrl is on */
+export interface CursorPaginateResult<M> {
+  items: M[];
+  meta: CursorPaginateMeta;
+  links?: CursorPaginateLinks;
+}

@@ -16,6 +16,9 @@ export {
   paginateQuery,
 } from './decorators/paginate-query/paginate-query.decorator';
 export { PaginateQueryDto } from './dtos/paginate-query.dto';
+export { CursorPaginationService } from './services/cursor-pagination/cursor-pagination.service';
+export { CursorPaginateQueryDto } from './dtos/cursor-paginate-query.dto';
+export { InvalidCursorException } from './exceptions/invalid-cursor.exception';
 export { PAGINATE_OPTIONS } from './pagination.module-definition';
 export { DEFAULT_PAGINATE_OPTIONS } from './pagination.constants';
 export * from './interfaces/pagination.interface';
