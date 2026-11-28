@@ -10,6 +10,7 @@ import { jwtConfig } from './configs/jwt';
 import { viewConfig } from './configs/view';
 import { filesystemConfig } from './configs/filesystemConfig';
 import { corsConfig } from './configs/cors';
+import { oauthConfig } from './configs/oauth';
 
 const envSuffix = process.env.OVERRIDE_ENV
   ? `.${process.env.OVERRIDE_ENV}`
@@ -30,6 +31,7 @@ const envFileName = getEnvFileName(envSuffix);
         viewConfig,
         filesystemConfig,
         corsConfig,
+        oauthConfig,
       ],
       envFilePath: envFileName,
       isGlobal: true,

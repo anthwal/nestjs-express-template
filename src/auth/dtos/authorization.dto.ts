@@ -1,16 +1,18 @@
 import {
-  Allow,
+  // @nest12-rollback: Allow,
   IsEnum,
   IsIn,
   IsNotEmpty,
   IsNotIn,
+  IsOptional,
   IsString,
-  IsUrl,
+  // @nest12-rollback: IsUrl,
   IsUUID,
   ValidateIf,
 } from 'class-validator';
 import { GrantTypes } from '../grant-types/grant-type-implementation';
 import { ClientIdExists } from '../validators/client-id-exists/client-id-exists.validator';
+import { AllowedRedirectUrl } from '../validators/allowed-redirect-url/allowed-redirect-url.validator';
 
 export class AuthorizationDto {
   @IsNotEmpty()
@@ -36,11 +38,12 @@ export class AuthorizationDto {
   public algorithm: 'sha512' | 'sha256' | null = null;
 
   @IsNotEmpty()
-  @IsUrl({
-    require_tld: false,
-  })
+  // @nest12-rollback: @IsUrl({ require_tld: false }) (rejected the custom schemes of native apps)
+  @AllowedRedirectUrl()
   public redirect_url: string;
 
-  @Allow()
-  public state?: any;
+  // @nest12-rollback: @Allow() public state?: any;
+  @IsOptional()
+  @IsString()
+  public state?: string;
 }

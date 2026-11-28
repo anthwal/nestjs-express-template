@@ -126,3 +126,8 @@ export interface FilesystemConfig {
 export interface CorsConfig {
   origins: string[];
 }
+
+export interface OauthConfig {
+  /** Private-use uri schemes of native apps allowed as OAuth redirects, e.g. com.example.app */
+  redirectSchemes: string[];
+}

@@ -23,7 +23,12 @@ export class AuthorizationRedirector implements RedirectRouteExecutorInterface {
     const { token } = request.body as { token: AuthorizationDto };
     const url = new URL(token.redirect_url);
     url.searchParams.append('code', response.id);
-    url.searchParams.append('state', String(request.query.state ?? ''));
+    // @nest12-rollback: url.searchParams.append('state', String(request.query.state ?? ''));
+    // (the login POST has no query: state was always empty)
+    // RFC 6749 §4.1.2: return the client's state exactly, when it sent one
+    if (token.state) {
+      url.searchParams.append('state', token.state);
+    }
 
     return url.toString();
   }

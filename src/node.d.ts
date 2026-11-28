@@ -37,6 +37,8 @@ declare global {
       SAVE_UNINITIALIZED?: 'true' | 'false';
       DB_USE_READ_WRITE_CLUSTER?: 'true' | 'false';
       ALLOWED_ORIGINS?: string;
+      /** Comma separated private-use uri schemes of native apps allowed as OAuth redirects */
+      OAUTH_REDIRECT_SCHEMES?: string;
       VIEW_TEMPLATE_CACHING?: 'true' | 'false';
       SESSION_SECURE_COOKIE?: 'true' | 'false';
       /** Disk used when none is named (default: local) */
