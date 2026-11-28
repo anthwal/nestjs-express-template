@@ -1,4 +1,5 @@
 import {
+  ExecutionContext,
   CanActivate,
   Injectable,
   UnauthorizedException,
@@ -16,7 +17,7 @@ export class RefreshAccessTokenGuard
     err: any,
     user: any,
     info: any,
-    context: any,
+    context: ExecutionContext,
     status?: any,
   ) {
     if (err || !user) {

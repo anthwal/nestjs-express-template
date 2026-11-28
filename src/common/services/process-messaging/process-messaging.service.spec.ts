@@ -15,21 +15,22 @@ import { SystemEvents } from '../../../system-events/system-events';
 describe('ProcessMessagingService', () => {
   let service: ProcessMessagingService;
   let processOnSpy: jest.SpyInstance;
-  let onHandler: any | ((event) => void);
-  let eventType: any;
+  let onHandler: ((event: unknown) => void) | undefined;
+  let eventType: string | symbol | undefined;
 
   const eventEmitter = {
-    emit: (value) => value,
+    emit: (value: unknown) => value,
   };
 
   beforeEach(async () => {
-    processOnSpy = jest
-      .spyOn(process, 'on')
-      .mockImplementation((type: string, callback: any | ((event) => void)) => {
-        eventType = type;
-        onHandler = callback;
-        return this;
-      });
+    processOnSpy = jest.spyOn(process, 'on').mockImplementation(((
+      type: string | symbol,
+      callback: (event: unknown) => void,
+    ) => {
+      eventType = type;
+      onHandler = callback;
+      return process;
+    }) as typeof process.on);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ProcessMessagingService,
@@ -53,7 +54,7 @@ describe('ProcessMessagingService', () => {
 
   it('should trigger general message subject on message received', async () => {
     const data = 'sample';
-    service.onApplicationBootstrap();
+    await service.onApplicationBootstrap();
     expect(processOnSpy).toHaveBeenCalled();
     expect(typeof eventType).toEqual('string');
     expect(eventType).toEqual('message');
@@ -61,14 +62,14 @@ describe('ProcessMessagingService', () => {
 
     const [result] = await Promise.all([
       firstValueFrom(service.subscribeToMessages()),
-      Promise.resolve(onHandler(data)),
+      Promise.resolve(onHandler?.(data)),
     ]);
     expect(result).toEqual(data);
   });
 
   it('should not trigger command message subject on message received is empty', async () => {
     const data = null;
-    service.onApplicationBootstrap();
+    await service.onApplicationBootstrap();
     expect(processOnSpy).toHaveBeenCalled();
     expect(typeof eventType).toEqual('string');
     expect(eventType).toEqual('message');
@@ -79,14 +80,14 @@ describe('ProcessMessagingService', () => {
         firstValueFrom(service.subscribeToCommands()),
         firstValueFrom(timer(100).pipe(map(() => false))),
       ]),
-      Promise.resolve(onHandler(data)),
+      Promise.resolve(onHandler?.(data)),
     ]);
     expect(result).toEqual(false);
   });
 
   it('should not trigger command message subject on message received is not right structure', async () => {
     const data = {};
-    service.onApplicationBootstrap();
+    await service.onApplicationBootstrap();
     expect(processOnSpy).toHaveBeenCalled();
     expect(typeof eventType).toEqual('string');
     expect(eventType).toEqual('message');
@@ -97,7 +98,7 @@ describe('ProcessMessagingService', () => {
         firstValueFrom(service.subscribeToCommands()),
         firstValueFrom(timer(100).pipe(map(() => false))),
       ]),
-      Promise.resolve(onHandler(data)),
+      Promise.resolve(onHandler?.(data)),
     ]);
     expect(result).toEqual(false);
   });
@@ -107,7 +108,7 @@ describe('ProcessMessagingService', () => {
       command: CommunicationCommands.HealthCheckStatus,
       message: 'sample',
     };
-    service.onApplicationBootstrap();
+    await service.onApplicationBootstrap();
     expect(processOnSpy).toHaveBeenCalled();
     expect(typeof eventType).toEqual('string');
     expect(eventType).toEqual('message');
@@ -116,7 +117,7 @@ describe('ProcessMessagingService', () => {
     const [result] = await Promise.all([
       firstValueFrom(service.subscribeToMessages()),
       firstValueFrom(service.subscribeToCommands()),
-      Promise.resolve(onHandler(data)),
+      Promise.resolve(onHandler?.(data)),
     ]);
     expect(result).toEqual(data);
   });
@@ -150,7 +151,9 @@ describe('ProcessMessagingService', () => {
   });
 
   it('should send command to worker', () => {
-    const worker: Worker = { send: (value) => value } as any;
+    const worker = {
+      send: (value: unknown) => value,
+    } as unknown as Worker;
     const sendSpy = jest.spyOn(worker, 'send');
 
     service.sendCommandToWorker(
@@ -166,7 +169,9 @@ describe('ProcessMessagingService', () => {
   });
 
   it('should log errors when send command to worker fails', () => {
-    const worker: Worker = { send: (value) => value } as any;
+    const worker = {
+      send: (value: unknown) => value,
+    } as unknown as Worker;
     const sendSpy = jest.spyOn(worker, 'send').mockImplementation(() => {
       throw new Error();
     });
@@ -184,22 +189,25 @@ describe('ProcessMessagingService', () => {
       message: null,
     });
 
-    expect(errorLogSpy).toBeCalledTimes(2);
+    expect(errorLogSpy).toHaveBeenCalledTimes(2);
   });
 
   it('should receive command from worker when subscribed and command is received', async () => {
-    let messageHandler;
-    let eventType;
-    const worker: Worker = {
-      addListener: (value) => value,
-      removeListener: (value, handler) => ({ value, handler }),
-    } as any;
+    let messageHandler: ((...args: unknown[]) => void) | undefined;
+    let eventType: string | symbol | undefined;
+    const worker = {
+      addListener: (value: unknown) => value,
+      removeListener: (value: unknown, handler: unknown) => ({
+        value,
+        handler,
+      }),
+    } as unknown as Worker;
     const listenerSpy = jest
       .spyOn(worker, 'addListener')
       .mockImplementation((eventName, handler) => {
         eventType = eventName;
         messageHandler = handler;
-        return this;
+        return worker;
       });
 
     const subscription = service.subscribeCommandsFromWorker(worker);
@@ -214,19 +222,22 @@ describe('ProcessMessagingService', () => {
 
     const [result] = await Promise.all([
       firstValueFrom(subscription),
-      Promise.resolve(messageHandler(data)),
+      Promise.resolve(messageHandler?.(data)),
     ]);
 
     expect(result).toEqual(data);
   });
 
   it('should not receive command from worker when subscribed and command is empty', async () => {
-    let messageHandler;
-    let eventType;
-    const worker: Worker = {
-      addListener: (value) => value,
-      removeListener: (value, handler) => ({ value, handler }),
-    } as any;
+    let messageHandler: ((...args: unknown[]) => void) | undefined;
+    let eventType: string | symbol | undefined;
+    const worker = {
+      addListener: (value: unknown) => value,
+      removeListener: (value: unknown, handler: unknown) => ({
+        value,
+        handler,
+      }),
+    } as unknown as Worker;
     const listenerSpy = jest
       .spyOn(worker, 'addListener')
       .mockImplementation((eventName, handler) => {
@@ -252,19 +263,22 @@ describe('ProcessMessagingService', () => {
         firstValueFrom(commandListener),
         firstValueFrom(timer(100).pipe(map(() => false))),
       ]),
-      Promise.resolve(messageHandler(data)),
+      Promise.resolve(messageHandler?.(data)),
     ]);
 
     expect(result).toEqual(false);
   });
 
   it('should not receive command from worker when subscribed and command is not structured correct', async () => {
-    let messageHandler;
-    let eventType;
-    const worker: Worker = {
-      addListener: (value) => value,
-      removeListener: (value, handler) => ({ value, handler }),
-    } as any;
+    let messageHandler: ((...args: unknown[]) => void) | undefined;
+    let eventType: string | symbol | undefined;
+    const worker = {
+      addListener: (value: unknown) => value,
+      removeListener: (value: unknown, handler: unknown) => ({
+        value,
+        handler,
+      }),
+    } as unknown as Worker;
     const listenerSpy = jest
       .spyOn(worker, 'addListener')
       .mockImplementation((eventName, handler) => {
@@ -285,7 +299,7 @@ describe('ProcessMessagingService', () => {
         firstValueFrom(subscription),
         firstValueFrom(timer(100).pipe(map(() => false))),
       ]),
-      Promise.resolve(messageHandler(data)),
+      Promise.resolve(messageHandler?.(data)),
     ]);
 
     expect(result).toEqual(false);

@@ -59,7 +59,7 @@ export async function basicE2eSetup(
     imports: [AppModule],
   });
 
-  if (!!config.moduleBuilderHook) {
+  if (config.moduleBuilderHook) {
     moduleBuilder = config.moduleBuilderHook(moduleBuilder);
   }
 
@@ -103,7 +103,7 @@ export async function basicE2eSetup(
 
   const viewConfig = app
     .get<ConfigService>(ConfigService)
-    .get<ViewConfig>('view');
+    .getOrThrow<ViewConfig>('view');
   app.useStaticAssets(viewConfig.publicPath);
   app.setBaseViewsDir(viewConfig.viewPath);
   app.setViewEngine('twig');

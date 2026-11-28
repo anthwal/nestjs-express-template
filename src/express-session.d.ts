@@ -13,5 +13,12 @@ declare module 'express-session' {
     };
     /** Flash messages by key, managed by FlashService (same field connect-flash used) */
     flash?: Record<string, string[]>;
+    /** Login flow state between the email and password steps (AuthorizationController) */
+    passwordContent?: {
+      /** Encrypted grant details (HashEncryptService) */
+      token: string;
+      email: string;
+      passwordId: string;
+    };
   }
 }

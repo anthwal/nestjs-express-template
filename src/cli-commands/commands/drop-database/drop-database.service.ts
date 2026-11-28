@@ -1,3 +1,4 @@
+/* oxlint-disable unicorn/no-empty-file -- commented out for rollback (NestJS 12 migration) */
 // @nest12-rollback: database:create / database:drop retired, database provisioning is an infrastructure concern (and both failed on Postgres). Uncomment this file to roll back.
 // import { Injectable } from '@nestjs/common';
 // import { Command } from 'nestjs-command';

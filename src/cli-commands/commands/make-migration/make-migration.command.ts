@@ -61,33 +61,36 @@ export class MakeMigrationCommand extends ConnectionCommandRunner {
       hour: '2-digit',
     })
       .formatToParts(new Date())
-      .reduce<string[]>((dateFormat, formatPart) => {
-        let index: number;
-        switch (formatPart.type) {
-          case 'year':
-            index = 0;
-            break;
-          case 'month':
-            index = 1;
-            break;
-          case 'day':
-            index = 2;
-            break;
-          case 'hour':
-            index = 3;
-            break;
-          case 'minute':
-            index = 4;
-            break;
-          case 'second':
-            index = 5;
-            break;
-          default:
-            return dateFormat;
-        }
-        dateFormat[index] = formatPart.value;
-        return dateFormat;
-      }, new Array(6))
+      .reduce<string[]>(
+        (dateFormat, formatPart) => {
+          let index: number;
+          switch (formatPart.type) {
+            case 'year':
+              index = 0;
+              break;
+            case 'month':
+              index = 1;
+              break;
+            case 'day':
+              index = 2;
+              break;
+            case 'hour':
+              index = 3;
+              break;
+            case 'minute':
+              index = 4;
+              break;
+            case 'second':
+              index = 5;
+              break;
+            default:
+              return dateFormat;
+          }
+          dateFormat[index] = formatPart.value;
+          return dateFormat;
+        },
+        Array.from<string>({ length: 6 }),
+      )
       .join('');
 
     await umzug.create({ name: `${prefix}-${name}.ts`, prefix: 'NONE' });

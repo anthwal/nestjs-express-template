@@ -22,7 +22,7 @@ export type DecoratorFunctionWithConfig<T> = (
 const decoratorMethod = <T>(
   validator: BaseValidatorConstructor,
   validationOptions?: ValidationOptions,
-  config: T | undefined = undefined,
+  config?: T,
 ) => {
   const constraints = [validationOptions || {}];
   if (config) {

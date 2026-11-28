@@ -19,11 +19,11 @@ import {
   PaginateModule,
   PaginateQuery,
   PaginateQueryDto,
-  PaginateQueryInterface,
   PaginateService,
   PaginationModule,
   PaginationService,
 } from './index';
+import type { PaginateQueryInterface } from './index';
 
 const rows = Array.from({ length: 12 }, (_, index) => ({ id: index + 1 }));
 const model = {
@@ -43,7 +43,8 @@ class UsersController {
   @Get()
   public list(@Query() query: PaginateQueryDto, @Req() request: Request) {
     return this.pagination.findAllPaginate({
-      ...query,
+      page: query.page,
+      offset: query.offset,
       path: request.path,
       model,
     });

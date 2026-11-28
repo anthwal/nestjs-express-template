@@ -26,12 +26,15 @@ export class AppendFormActionHeaderInterceptor implements NestInterceptor {
       response.getHeader('content-security-policy') ?? '';
 
     return from(
-      this.hashEncrypt.decrypt((request.session as any).passwordContent.token),
+      this.hashEncrypt.decrypt(
+        // CheckShowPasswordGuard runs first and requires passwordContent
+        (request.session.passwordContent as { token: string }).token,
+      ),
     )
       .pipe(map((serializedToken) => JSON.parse(serializedToken)))
       .pipe(
         map((authorizationDto: AuthorizationDto) => {
-          console.log(authorizationDto);
+          // @nest12-rollback: console.log(authorizationDto); (printed the decrypted grant details on every password page)
           response.setHeader(
             'content-security-policy',
             contentSecurityHeader

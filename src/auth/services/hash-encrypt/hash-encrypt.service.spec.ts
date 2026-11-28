@@ -91,7 +91,9 @@ describe('HashEncryptService', () => {
     bytes[5] ^= 0x01;
     const altered = [format, iv, tag, bytes.toString('base64url')].join('.');
 
-    await expect(service.decrypt(altered)).rejects.toThrow();
+    await expect(service.decrypt(altered)).rejects.toThrow(
+      'Unsupported state or unable to authenticate data',
+    );
   });
 
   it('should authenticate the version: a ciphertext made without it is rejected', async () => {
@@ -110,7 +112,9 @@ describe('HashEncryptService', () => {
       ciphertext.toString('base64url'),
     ].join('.');
 
-    await expect(service.decrypt(unbound)).rejects.toThrow();
+    await expect(service.decrypt(unbound)).rejects.toThrow(
+      'Unsupported state or unable to authenticate data',
+    );
   });
 
   it('should reject values encrypted with another APP_SECRET', async () => {
@@ -118,7 +122,9 @@ describe('HashEncryptService', () => {
     configService.getOrThrow.mockReturnValue('another-app-secret');
     const otherService = await createService();
 
-    await expect(otherService.decrypt(encryptedText)).rejects.toThrow();
+    await expect(otherService.decrypt(encryptedText)).rejects.toThrow(
+      'Unsupported state or unable to authenticate data',
+    );
   });
 
   it.each([
@@ -127,6 +133,8 @@ describe('HashEncryptService', () => {
     ['extra parts', 'v1.aaaa.bbbb.cccc.dddd'],
     ['an empty value', ''],
   ])('should reject %s', async (_, value) => {
-    await expect(service.decrypt(value)).rejects.toThrow();
+    await expect(service.decrypt(value)).rejects.toThrow(
+      'Invalid encrypted value',
+    );
   });
 });

@@ -1,11 +1,24 @@
+import { ExecutionContext } from '@nestjs/common';
 import { OldInputsInterceptor } from './old-inputs.interceptor';
 import { firstValueFrom, of } from 'rxjs';
 import { FlashService } from '../../services/flash/flash.service';
 
+/** A request with connect-flash's request.flash(), which the specs spy on */
+interface FlashRequest {
+  flash: (key: string, ...messages: string[]) => string[];
+}
+const flashRequest = (): FlashRequest => ({
+  flash: (): string[] => [],
+});
+const httpContext = (request: FlashRequest) =>
+  ({
+    switchToHttp: () => ({ getRequest: () => request }),
+  }) as unknown as ExecutionContext;
+
 // The specs mock connect-flash's request.flash(); this FlashService forwards to that mock
 const requestFlash = {
-  pull: (request: any, key: string) => request.flash(key),
-  add: (request: any, key: string, ...messages: string[]) =>
+  pull: (request: FlashRequest, key: string) => request.flash(key),
+  add: (request: FlashRequest, key: string, ...messages: string[]) =>
     request.flash(key, ...messages),
 } as unknown as FlashService;
 
@@ -22,20 +35,14 @@ describe('OldInputsInterceptor', () => {
   });
 
   it('should  map empty object to _oldInput when flash does not contain any input', async () => {
-    const request: any = {
-      flash: (value) => value,
-    };
-    const context = {
-      switchToHttp: () => ({ getRequest: () => request }),
-    };
+    const request = flashRequest();
+    const context = httpContext(request);
 
     const next = { handle: () => of({}) };
 
     const flashSpy = jest.spyOn(request, 'flash').mockReturnValueOnce([]);
 
-    expect(
-      await firstValueFrom(interceptor.intercept(context as any, next)),
-    ).toEqual(
+    expect(await firstValueFrom(interceptor.intercept(context, next))).toEqual(
       expect.objectContaining({
         _oldInputs: {},
       }),
@@ -45,34 +52,26 @@ describe('OldInputsInterceptor', () => {
   });
 
   it('should not map property _oldInput when template value is not an object', async () => {
-    const request: any = {
-      flash: (value) => value,
-    };
-    const context = {
-      switchToHttp: () => ({ getRequest: () => request }),
-    };
+    const request = flashRequest();
+    const context = httpContext(request);
 
     const next = { handle: () => of(true) };
 
     const flashSpy = jest.spyOn(request, 'flash').mockReturnValueOnce([]);
 
-    expect(
-      await firstValueFrom(interceptor.intercept(context as any, next)),
-    ).toEqual(true);
+    expect(await firstValueFrom(interceptor.intercept(context, next))).toEqual(
+      true,
+    );
 
     expect(flashSpy).toHaveBeenCalled();
   });
 
   it('should map correct old inputs to template when found', async () => {
-    const request: any = {
-      flash: (value) => value,
-    };
+    const request = flashRequest();
 
     const oldInput = { input: true };
 
-    const context = {
-      switchToHttp: () => ({ getRequest: () => request }),
-    };
+    const context = httpContext(request);
 
     const next = { handle: () => of({}) };
 
@@ -80,9 +79,7 @@ describe('OldInputsInterceptor', () => {
       .spyOn(request, 'flash')
       .mockReturnValueOnce([JSON.stringify(oldInput)]);
 
-    expect(
-      await firstValueFrom(interceptor.intercept(context as any, next)),
-    ).toEqual(
+    expect(await firstValueFrom(interceptor.intercept(context, next))).toEqual(
       expect.objectContaining({
         _oldInputs: oldInput,
       }),
@@ -92,15 +89,11 @@ describe('OldInputsInterceptor', () => {
   });
 
   it('should map correct old inputs to template when found but with incorrect', async () => {
-    const request: any = {
-      flash: (value) => value,
-    };
+    const request = flashRequest();
 
     const oldInput = 'sample';
 
-    const context = {
-      switchToHttp: () => ({ getRequest: () => request }),
-    };
+    const context = httpContext(request);
 
     const next = { handle: () => of({}) };
 
@@ -108,9 +101,7 @@ describe('OldInputsInterceptor', () => {
       .spyOn(request, 'flash')
       .mockReturnValueOnce([JSON.stringify(oldInput)]);
 
-    expect(
-      await firstValueFrom(interceptor.intercept(context as any, next)),
-    ).toEqual(
+    expect(await firstValueFrom(interceptor.intercept(context, next))).toEqual(
       expect.objectContaining({
         _oldInputs: {},
       }),
@@ -120,15 +111,11 @@ describe('OldInputsInterceptor', () => {
   });
 
   it('should return template context without mapping old input when template context is not object', async () => {
-    const request: any = {
-      flash: (value) => value,
-    };
+    const request = flashRequest();
 
     const oldInput = 'sample';
 
-    const context = {
-      switchToHttp: () => ({ getRequest: () => request }),
-    };
+    const context = httpContext(request);
 
     const next = { handle: () => of(null) };
 
@@ -136,9 +123,7 @@ describe('OldInputsInterceptor', () => {
       .spyOn(request, 'flash')
       .mockReturnValueOnce([JSON.stringify(oldInput)]);
 
-    expect(
-      await firstValueFrom(interceptor.intercept(context as any, next)),
-    ).toEqual(
+    expect(await firstValueFrom(interceptor.intercept(context, next))).toEqual(
       expect.not.objectContaining({
         _oldInputs: {},
       }),

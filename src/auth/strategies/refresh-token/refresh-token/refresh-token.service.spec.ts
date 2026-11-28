@@ -28,15 +28,16 @@ class FailValidation {
 }
 
 const AcceptApplicationJson = 'application/json';
+type DtoClass = Parameters<RefreshTokenService['validateContent']>[1];
 describe('RefreshTokenService', () => {
   let service: RefreshTokenService;
 
   const authService: AuthService = {
-    findRefreshToken: (value) => value,
+    findRefreshToken: (value: unknown) => value,
   } as any;
 
   const clientRepo: ClientRepoService = {
-    findForIdAndSecret: (value) => value,
+    findForIdAndSecret: (value: unknown) => value,
   } as any;
 
   beforeEach(async () => {
@@ -87,7 +88,7 @@ describe('RefreshTokenService', () => {
 
     const client: ClientModel = { id: 'client', secret: 'secret' } as any;
 
-    const dto = new RefreshTokenDto({
+    const dto = Object.assign(new RefreshTokenDto(), {
       refresh_token: 'token',
       client_id: client.id,
       client_secret: client.secret,
@@ -126,7 +127,9 @@ describe('RefreshTokenService', () => {
       body: { test: 'test' },
     } as any;
 
-    const dto = new RefreshTokenDto({ refresh_token: 'token' });
+    const dto = Object.assign(new RefreshTokenDto(), {
+      refresh_token: 'token',
+    });
     const validateContentSpy = jest
       .spyOn(service, 'validateContent')
       .mockReturnValue(Promise.resolve(dto));
@@ -154,7 +157,10 @@ describe('RefreshTokenService', () => {
   });
 
   it('should pass validation when valid body is passed', async () => {
-    const result = await service.validateContent({}, PassValidation as any);
+    const result = await service.validateContent(
+      {},
+      PassValidation as unknown as DtoClass,
+    );
     expect(result instanceof PassValidation).toEqual(true);
     expect((result as any).content).toEqual({});
   });
@@ -162,7 +168,7 @@ describe('RefreshTokenService', () => {
   it('should throw validation error when content is incorrect', async () => {
     let errorThrown = false;
     try {
-      await service.validateContent({}, FailValidation as any);
+      await service.validateContent({}, FailValidation as unknown as DtoClass);
     } catch {
       errorThrown = true;
     }
@@ -177,7 +183,9 @@ describe('RefreshTokenService', () => {
       body: { test: 'test' },
     } as any;
 
-    const dto = new RefreshTokenDto({ refresh_token: 'token' });
+    const dto = Object.assign(new RefreshTokenDto(), {
+      refresh_token: 'token',
+    });
     const validateContentSpy = jest
       .spyOn(service, 'validateContent')
       .mockReturnValue(Promise.resolve(dto));
@@ -218,7 +226,7 @@ describe('RefreshTokenService', () => {
 
     const client: ClientModel = { id: 'client', secret: 'secret' } as any;
 
-    const dto = new RefreshTokenDto({
+    const dto = Object.assign(new RefreshTokenDto(), {
       refresh_token: 'token',
       client_id: client.id,
       client_secret: client.secret,

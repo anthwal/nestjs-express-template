@@ -34,7 +34,7 @@ const testModel = (name: string): ModelCtor =>
   ({ [name]: class {} })[name] as unknown as ModelCtor;
 
 const providersOf = (module: DynamicModule): FactoryProvider[] =>
-  (module.imports?.[0] as DynamicModule).providers as FactoryProvider[];
+  ((module.imports ?? [])[0] as DynamicModule).providers as FactoryProvider[];
 
 const reporting = 'reporting' as ConnectionNames;
 

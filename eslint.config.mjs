@@ -1,3 +1,4 @@
+/* oxlint-disable unicorn/no-empty-file -- commented out for rollback (NestJS 12 migration) */
 // @nest12-rollback: ESLint is replaced by oxlint (see .oxlintrc.json). Uncomment this file and
 // restore the eslint packages from "removedDevDependencies" in package.json to roll back.
 // // @ts-check

@@ -48,6 +48,18 @@ export class UserRepoService {
     return this.userModel.findByPk(id, { transaction, rejectOnEmpty: true });
   }
 
+  /**
+   * Finds the user or returns null
+   * @param id
+   * @param transaction
+   */
+  public find(
+    id: string,
+    transaction?: Transaction,
+  ): Promise<UserModel | null> {
+    return this.userModel.findByPk(id, { transaction });
+  }
+
   // Create a new user
   public async create(
     userDetails: Pick<UserModel, 'email' | 'password'>,

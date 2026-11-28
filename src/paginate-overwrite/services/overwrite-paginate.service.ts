@@ -1,3 +1,4 @@
+/* oxlint-disable unicorn/no-empty-file -- commented out for rollback (NestJS 12 migration) */
 // @nest12-rollback: replaced by src/pagination (PaginationModule / PaginationService, alias PaginateService); also needs nestjs-sequelize-paginate reinstalled. Uncomment this file to roll back.
 // import { Inject, Injectable } from '@nestjs/common';
 // import { PAGINATE_OPTIONS } from 'nestjs-sequelize-paginate/dist/lib/paginate.constans';

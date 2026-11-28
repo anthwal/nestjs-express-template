@@ -1,4 +1,5 @@
 import { SetupIntendInterceptor } from './setup-intend.interceptor';
+import { ExecutionContext } from '@nestjs/common';
 import { IntendManagerService } from '../../services/intend-manager/intend-manager.service';
 import { firstValueFrom, of } from 'rxjs';
 
@@ -6,7 +7,7 @@ describe('SetupIntendInterceptor', () => {
   let interceptor: SetupIntendInterceptor;
 
   const intendManager: IntendManagerService = {
-    setupIntend: (value) => value,
+    setupIntend: (value: unknown) => value,
   } as any;
 
   beforeEach(() => {
@@ -26,7 +27,7 @@ describe('SetupIntendInterceptor', () => {
       switchToHttp: () => ({
         getRequest: () => request,
       }),
-    } as any;
+    } as unknown as ExecutionContext;
     const next = { handle: () => of(true) };
 
     const setupIntendSpy = jest

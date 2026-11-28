@@ -2,12 +2,19 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { WebGuard } from './web.guard';
 import { AuthService } from '../../services/auth/auth.service';
 import { firstValueFrom } from 'rxjs';
-import { NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { UserModel } from '../../../databases/models/user.model';
 
 describe('WebGuard', () => {
   let service: WebGuard;
 
-  const authService: AuthService = { getLoggedInUser: (value) => value } as any;
+  const authService = {
+    getLoggedInUser: (value: unknown) => value,
+  } as unknown as AuthService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -37,7 +44,9 @@ describe('WebGuard', () => {
     let errorThrown = false;
 
     try {
-      await firstValueFrom(service.canActivate(context as any));
+      await firstValueFrom(
+        service.canActivate(context as unknown as ExecutionContext),
+      );
     } catch (err) {
       if (err instanceof UnauthorizedException) {
         errorThrown = true;
@@ -57,7 +66,9 @@ describe('WebGuard', () => {
     let errorThrown = false;
 
     try {
-      await firstValueFrom(service.canActivate(context as any));
+      await firstValueFrom(
+        service.canActivate(context as unknown as ExecutionContext),
+      );
     } catch (err) {
       if (err instanceof UnauthorizedException) {
         errorThrown = true;
@@ -77,7 +88,9 @@ describe('WebGuard', () => {
     let errorThrown = false;
 
     try {
-      await firstValueFrom(service.canActivate(context as any));
+      await firstValueFrom(
+        service.canActivate(context as unknown as ExecutionContext),
+      );
     } catch (err) {
       if (err instanceof UnauthorizedException) {
         errorThrown = true;
@@ -97,7 +110,9 @@ describe('WebGuard', () => {
     let errorThrown = false;
 
     try {
-      await firstValueFrom(service.canActivate(context as any));
+      await firstValueFrom(
+        service.canActivate(context as unknown as ExecutionContext),
+      );
     } catch (err) {
       if (err instanceof UnauthorizedException) {
         errorThrown = true;
@@ -115,21 +130,23 @@ describe('WebGuard', () => {
       }),
     };
 
-    const user = { id: 1 } as any;
+    const user = { id: 1 } as unknown as UserModel;
 
     const findUserSpy = jest
       .spyOn(authService, 'getLoggedInUser')
       .mockReturnValueOnce(Promise.resolve(user));
 
-    expect(await firstValueFrom(service.canActivate(context as any))).toEqual(
-      true,
-    );
+    expect(
+      await firstValueFrom(
+        service.canActivate(context as unknown as ExecutionContext),
+      ),
+    ).toEqual(true);
 
     expect(findUserSpy).toHaveBeenCalledWith(request.session.auth.userId);
     expect(request).toEqual(expect.objectContaining({ user }));
   });
 
-  it('should return false when user is not found', async () => {
+  it('should reset the session and throw unauthorized when the lookup throws not found', async () => {
     const request = {
       session: { auth: { isAuth: true, userId: 1 } },
       user: undefined,
@@ -144,12 +161,41 @@ describe('WebGuard', () => {
       .spyOn(authService, 'getLoggedInUser')
       .mockReturnValueOnce(Promise.reject(new NotFoundException()));
 
-    expect(await firstValueFrom(service.canActivate(context as any))).toEqual(
-      false,
-    );
+    await expect(
+      firstValueFrom(
+        service.canActivate(context as unknown as ExecutionContext),
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
 
     expect(findUserSpy).toHaveBeenCalledWith(1);
     expect(request.user).toEqual(undefined);
+    expect(request.session.auth).toEqual({ isAuth: false, userId: null });
+  });
+
+  it('should reset the session and throw unauthorized when the user no longer exists', async () => {
+    const request = {
+      session: { auth: { isAuth: true, userId: 1 } },
+      user: undefined,
+    };
+    const context = {
+      switchToHttp: () => ({
+        getRequest: () => request,
+      }),
+    };
+
+    const findUserSpy = jest
+      .spyOn(authService, 'getLoggedInUser')
+      .mockResolvedValueOnce(null);
+
+    await expect(
+      firstValueFrom(
+        service.canActivate(context as unknown as ExecutionContext),
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+
+    expect(findUserSpy).toHaveBeenCalledWith(1);
+    expect(request.user).toEqual(undefined);
+    expect(request.session.auth).toEqual({ isAuth: false, userId: null });
   });
 
   it('should return false when user is not found', async () => {
@@ -160,15 +206,17 @@ describe('WebGuard', () => {
       }),
     };
 
-    const user = { id: 1 } as any;
+    const user = { id: 1 } as unknown as UserModel;
 
     const findUserSpy = jest
       .spyOn(authService, 'getLoggedInUser')
       .mockReturnValueOnce(Promise.resolve(user));
 
-    expect(await firstValueFrom(service.canActivate(context as any))).toEqual(
-      true,
-    );
+    expect(
+      await firstValueFrom(
+        service.canActivate(context as unknown as ExecutionContext),
+      ),
+    ).toEqual(true);
 
     expect(findUserSpy).toHaveBeenCalledWith(request.session.auth.userId);
     expect(request).toEqual(expect.objectContaining({ user }));
@@ -192,7 +240,9 @@ describe('WebGuard', () => {
       .mockReturnValueOnce(Promise.reject(new Error()));
 
     try {
-      await firstValueFrom(service.canActivate(context as any));
+      await firstValueFrom(
+        service.canActivate(context as unknown as ExecutionContext),
+      );
     } catch (err) {
       if (err instanceof Error) {
         errorThrown = true;

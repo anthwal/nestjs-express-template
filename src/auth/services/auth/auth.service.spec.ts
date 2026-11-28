@@ -11,26 +11,29 @@ import { RefreshTokenRepoService } from '../oauth/refresh-token-repo/refresh-tok
 import { RefreshTokenModel } from '../../../databases/models/oauth/refresh-token.model';
 
 const FakedEmail = 'email@email.com';
+
+type SessionCallback = (err?: unknown) => void;
+type MappedSession = Parameters<AuthService['mapSessionWithUser']>[0];
 describe('AuthService', () => {
   let service: AuthService;
   let hashService: HashEncryptService;
 
   const configService: ConfigService = {} as any;
   const accessTokenRepo: AccessTokenRepoService = {
-    findForActiveState: (value) => value,
+    findForActiveState: (value: unknown) => value,
   } as any;
   const jwtService: JwtService = {
-    decode: (value) => value,
-    verifyAsync: (value) => value,
+    decode: (value: unknown) => value,
+    verifyAsync: (value: unknown) => value,
   } as any;
 
   const userRepo: UserRepoService = {
-    findByEmail: (value) => value,
-    findOrFail: (value) => value,
+    findByEmail: (value: unknown) => value,
+    find: (value: unknown) => value,
   } as any;
 
   const refreshTokenRepo: RefreshTokenRepoService = {
-    find: (value) => value,
+    find: (value: unknown) => value,
   } as any;
 
   beforeEach(async () => {
@@ -126,34 +129,43 @@ describe('AuthService', () => {
       password: 'passwordHash',
     } as any;
 
-    const findByIdOrFailSpy = jest
-      .spyOn(userRepo, 'findOrFail')
+    const findSpy = jest
+      .spyOn(userRepo, 'find')
       .mockReturnValueOnce(Promise.resolve(user));
 
     expect(await service.getLoggedInUser(user.id)).toEqual(user);
-    expect(findByIdOrFailSpy).toHaveBeenCalledWith(user.id);
+    expect(findSpy).toHaveBeenCalledWith(user.id);
+  });
+
+  it('should return null for the user id when the user does not exist', async () => {
+    const findSpy = jest
+      .spyOn(userRepo, 'find')
+      .mockReturnValueOnce(Promise.resolve(null));
+
+    expect(await service.getLoggedInUser('missing')).toEqual(null);
+    expect(findSpy).toHaveBeenCalledWith('missing');
   });
 
   it('should map user to session', async () => {
     const session = {
-      save: (value) => value,
-      regenerate: (value) => value,
-    } as any;
+      save: jest.fn<void, [SessionCallback]>(),
+      regenerate: jest.fn<void, [SessionCallback]>(),
+    };
 
     const regenerateSpy = jest
       .spyOn(session, 'regenerate')
-      .mockImplementation((callback: () => void) => {
+      .mockImplementation((callback) => {
         callback();
       });
 
     const saveSpy = jest
       .spyOn(session, 'save')
-      .mockImplementation((callback: () => void) => {
+      .mockImplementation((callback) => {
         callback();
       });
 
     const user: UserModel = { id: 1 } as any;
-    await service.mapSessionWithUser(session, user);
+    await service.mapSessionWithUser(session as unknown as MappedSession, user);
     expect(session).toEqual(
       expect.objectContaining({
         auth: { isAuth: true, userId: user.id },
@@ -165,26 +177,29 @@ describe('AuthService', () => {
 
   it('should throw error when mapping of user to session fails to be saved', async () => {
     const session = {
-      save: (value) => value,
-      regenerate: (value) => value,
-    } as any;
+      save: jest.fn<void, [SessionCallback]>(),
+      regenerate: jest.fn<void, [SessionCallback]>(),
+    };
 
     const saveSpy = jest
       .spyOn(session, 'save')
-      .mockImplementation((callback: (err: string) => void) => {
+      .mockImplementation((callback) => {
         callback('errorPassed');
       });
 
     const regenerateSpy = jest
       .spyOn(session, 'regenerate')
-      .mockImplementation((callback: () => void) => {
+      .mockImplementation((callback) => {
         callback();
       });
 
     const user: UserModel = { id: 1 } as any;
     let errorThrown = false;
     try {
-      await service.mapSessionWithUser(session, user);
+      await service.mapSessionWithUser(
+        session as unknown as MappedSession,
+        user,
+      );
     } catch (err) {
       if (err === 'errorPassed') {
         errorThrown = true;
@@ -198,7 +213,7 @@ describe('AuthService', () => {
   it('should return user when searching for user by token', async () => {
     const decodeSpy = jest
       .spyOn(jwtService, 'verifyAsync')
-      .mockReturnValue(Promise.resolve('decoded') as any);
+      .mockResolvedValue('decoded' as unknown as object);
     const token: AccessTokenModel = { id: 'id', user_id: 1 } as any;
     const user: UserModel = { id: 1 } as any;
     const findActiveToken = jest
@@ -210,15 +225,17 @@ describe('AuthService', () => {
       .mockReturnValue(Promise.resolve(user));
 
     expect(await service.findUserByToken('token')).toEqual(user);
-    expect(decodeSpy).toHaveBeenCalledWith('token');
+    expect(decodeSpy).toHaveBeenCalledWith('token', {
+      algorithms: ['RS256'],
+    });
     expect(findActiveToken).toHaveBeenCalledWith('decoded');
     expect(loggedInUserSpy).toHaveBeenCalledWith(token.user_id);
   });
 
-  it('should return null when searching for user by token returns no result for user', async () => {
+  it('should return null when the user of the token no longer exists', async () => {
     const decodeSpy = jest
       .spyOn(jwtService, 'verifyAsync')
-      .mockReturnValue(Promise.resolve('decoded') as any);
+      .mockResolvedValue('decoded' as unknown as object);
     const token: AccessTokenModel = { id: 'id', user_id: 1 } as any;
     const findActiveToken = jest
       .spyOn(accessTokenRepo, 'findForActiveState')
@@ -226,10 +243,12 @@ describe('AuthService', () => {
 
     const loggedInUserSpy = jest
       .spyOn(service, 'getLoggedInUser')
-      .mockReturnValue(Promise.resolve(null));
+      .mockResolvedValue(null);
 
     expect(await service.findUserByToken('token')).toEqual(null);
-    expect(decodeSpy).toHaveBeenCalledWith('token');
+    expect(decodeSpy).toHaveBeenCalledWith('token', {
+      algorithms: ['RS256'],
+    });
     expect(findActiveToken).toHaveBeenCalledWith('decoded');
     expect(loggedInUserSpy).toHaveBeenCalledWith(token.user_id);
   });
@@ -237,28 +256,32 @@ describe('AuthService', () => {
   it('should return null when access token is not mapped to user', async () => {
     const decodeSpy = jest
       .spyOn(jwtService, 'verifyAsync')
-      .mockReturnValue(Promise.resolve('decoded') as any);
+      .mockResolvedValue('decoded' as unknown as object);
     const token: AccessTokenModel = { id: 'id', user_id: null } as any;
     const findActiveToken = jest
       .spyOn(accessTokenRepo, 'findForActiveState')
       .mockReturnValue(Promise.resolve(token));
 
     expect(await service.findUserByToken('token')).toEqual(null);
-    expect(decodeSpy).toHaveBeenCalledWith('token');
+    expect(decodeSpy).toHaveBeenCalledWith('token', {
+      algorithms: ['RS256'],
+    });
     expect(findActiveToken).toHaveBeenCalledWith('decoded');
   });
 
   it('should return refresh token from hashed token', async () => {
     const decodeSpy = jest
       .spyOn(jwtService, 'verifyAsync')
-      .mockReturnValue(Promise.resolve('token') as any);
+      .mockResolvedValue('token' as unknown as object);
     const refreshToken: RefreshTokenModel = { id: 'token' } as any;
     const findSpy = jest
       .spyOn(refreshTokenRepo, 'find')
       .mockReturnValue(Promise.resolve(refreshToken));
 
     expect(await service.findRefreshToken('hashed')).toEqual(refreshToken);
-    expect(decodeSpy).toHaveBeenCalledWith('hashed');
+    expect(decodeSpy).toHaveBeenCalledWith('hashed', {
+      algorithms: ['RS256'],
+    });
     expect(findSpy).toHaveBeenCalledWith('token');
   });
 });

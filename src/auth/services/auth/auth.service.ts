@@ -51,8 +51,9 @@ export class AuthService {
    * Returns current logged in user detail by user id
    * @param userId
    */
-  public getLoggedInUser(userId: string): Promise<UserModel> {
-    return this.userRepo.findOrFail(userId);
+  public getLoggedInUser(userId: string): Promise<UserModel | null> {
+    // @nest12-rollback: change this to findOrFail if anything ahead fails unexpectedly
+    return this.userRepo.find(userId);
   }
 
   /**

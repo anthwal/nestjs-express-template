@@ -1,3 +1,4 @@
+/* oxlint-disable unicorn/no-empty-file -- commented out for rollback (NestJS 12 migration) */
 // @nest12-rollback: MailService (nodemailer/@nestjs-modules/mailer) replaced by the injectable Mailer from @nestjs/mail, see mail.module.ts. Uncomment this file to roll back.
 // import { Inject, Injectable } from '@nestjs/common';
 // import { ISendMailOptions } from '@nestjs-modules/mailer/dist/interfaces/send-mail-options.interface';

@@ -1,6 +1,7 @@
 import { TransactionInterceptor } from './transaction.interceptor';
 import { firstValueFrom, of } from 'rxjs';
 import { Test, TestingModule } from '@nestjs/testing';
+import { ExecutionContext } from '@nestjs/common';
 import { TransactionProviderService } from '../../services/transaction-provider/transaction-provider.service';
 
 describe('TransactionInterceptor', () => {
@@ -51,7 +52,10 @@ describe('TransactionInterceptor', () => {
     };
 
     const result = await firstValueFrom(
-      interceptor.intercept(context as any, nextHandler),
+      interceptor.intercept(
+        context as unknown as ExecutionContext,
+        nextHandler,
+      ),
     );
 
     expect(result).toEqual(true);

@@ -7,10 +7,7 @@
   },
   "ignorePatterns": [
     "dist/**",
-    "coverage/**",
-    "**/*.spec.ts",
-    "test/**",
-    "src/paginate-overwrite/services/overwrite-paginate.service.ts"
+    "coverage/**"
   ],
   "rules": {
     "typescript/no-explicit-any": "off",

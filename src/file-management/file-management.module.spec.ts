@@ -13,7 +13,7 @@ import {
   NestNodeApplication,
   NodeAdapter,
 } from '@nestjs/platform-node';
-import { Storage, StoredUpload } from '@nestjs/storage';
+import { Storage, type StoredUpload } from '@nestjs/storage';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

@@ -6,10 +6,11 @@ import { ClientRepoService } from '../../services/oauth/client-repo/client-repo.
 import { NodeRequest as Request } from '@nestjs/platform-node';
 import { NotFoundException } from '@nestjs/common';
 import { IsNotEmpty } from 'class-validator';
+import { AccessTokenDto } from '../../dtos/access-token.dto';
 
 class FailureClass {
   @IsNotEmpty()
-  public name;
+  public name?: string;
 
   constructor(public content: any) {}
 }
@@ -17,12 +18,12 @@ class FailureClass {
 describe('AccessTokenService', () => {
   let service: AccessTokenService;
 
-  const authService: AuthService = {
-    validateForPassword: (value) => value,
-  } as any;
-  const clientRepo: ClientRepoService = {
-    findForIdAndSecret: (value) => value,
-  } as any;
+  const authService = {
+    validateForPassword: (value: unknown) => value,
+  } as unknown as AuthService;
+  const clientRepo = {
+    findForIdAndSecret: (value: unknown) => value,
+  } as unknown as ClientRepoService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -67,8 +68,11 @@ describe('AccessTokenService', () => {
   it('should throw error when validation fails', async () => {
     let errorThrown = false;
     try {
-      await service.validateContent({} as any, FailureClass as any);
-    } catch (err) {
+      await service.validateContent(
+        {},
+        FailureClass as unknown as new (content: unknown) => AccessTokenDto,
+      );
+    } catch {
       errorThrown = true;
     }
 

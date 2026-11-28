@@ -10,6 +10,10 @@ import { UserModel } from '../../../databases/models/user.model';
 import { GrantTypes } from '../../grant-types/grant-type-implementation';
 import { AuthorizationChallengeModel } from '../../../databases/models/oauth/authorization-challenge.model';
 import { AuthService } from '../../services/auth/auth.service';
+import { Transaction } from 'sequelize';
+
+/** Stands in for a real transaction: the controller only passes it on */
+const transactionStub = { id: 'transaction' } as unknown as Transaction;
 
 describe('AuthorizationController', () => {
   let controller: AuthorizationController;
@@ -63,7 +67,7 @@ describe('AuthorizationController', () => {
   it('should verify pkce challenge for pkce grant type', async () => {
     const user = {
       id: 1,
-    } as UserModel;
+    } as unknown as UserModel;
     const authorizationDto = new AuthorizationDto();
     authorizationDto.grant_type = GrantTypes.PKCE;
     authorizationDto.code_challenge = Math.random().toString(32).substring(7);
@@ -72,7 +76,7 @@ describe('AuthorizationController', () => {
 
     const authorization = {} as AuthorizationChallengeModel;
     authorization.id = Math.random().toString(32).substring(7);
-    const transaction = null;
+    const transaction = transactionStub;
 
     const repo = module.get(AuthorizationChallengeRepoService);
     const createChallengeSpy = jest
@@ -100,14 +104,14 @@ describe('AuthorizationController', () => {
   it('should verify code for authorization code grant type', async () => {
     const user = {
       id: 1,
-    } as UserModel;
+    } as unknown as UserModel;
     const authorizationDto = new AuthorizationDto();
     authorizationDto.grant_type = GrantTypes.AuthorizationCode;
     authorizationDto.code_challenge = Math.random().toString(32).substring(7);
 
     const authorization = {} as AuthorizationChallengeModel;
     authorization.id = Math.random().toString(32).substring(7);
-    const transaction = null;
+    const transaction = transactionStub;
 
     const repo = module.get(AuthorizationChallengeRepoService);
     const createChallengeSpy = jest

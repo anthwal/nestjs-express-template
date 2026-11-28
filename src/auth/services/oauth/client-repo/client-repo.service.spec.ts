@@ -10,12 +10,12 @@ describe('ClientRepoService', () => {
   let service: ClientRepoService;
 
   const randomByeGenerator: RandomByteGeneratorService = {
-    generateRandomByte: (value) => value,
+    generateRandomByte: (value: unknown) => value,
   } as any;
   const model: typeof ClientModel = {
-    findByPk: (value) => value,
-    findOne: (value) => value,
-    build: (value) => value,
+    findByPk: (value: unknown) => value,
+    findOne: (value: unknown) => value,
+    build: (value: unknown) => value,
   } as any;
 
   beforeEach(async () => {
@@ -42,7 +42,7 @@ describe('ClientRepoService', () => {
 
   it('should find or fail', async () => {
     const client: ClientModel = { id: 'test' } as any;
-    const transaction = null;
+    const transaction = undefined;
     const findSpy = jest
       .spyOn(model, 'findByPk')
       .mockReturnValue(Promise.resolve(client));
@@ -56,11 +56,11 @@ describe('ClientRepoService', () => {
   it('should create new oauth client', async () => {
     const client: ClientModel = {
       id: 'test',
-      set: (value) => value,
-      save: (value) => value,
+      set: (value: unknown) => value,
+      save: (value: unknown) => value,
     } as any;
 
-    const transaction = null;
+    const transaction = undefined;
 
     const buildSpy = jest.spyOn(model, 'build').mockReturnValue(client);
     const setpy = jest.spyOn(client, 'set').mockReturnValue(client);
@@ -88,15 +88,15 @@ describe('ClientRepoService', () => {
   it('should revoke client', async () => {
     const client: ClientModel = {
       id: 'test',
-      set: (value) => value,
-      save: (value) => value,
+      set: (value: unknown) => value,
+      save: (value: unknown) => value,
     } as any;
 
     const setpy = jest.spyOn(client, 'set').mockReturnValue(client);
     const saveSpy = jest
       .spyOn(client, 'save')
       .mockReturnValue(Promise.resolve(client));
-    const transaction = null;
+    const transaction = undefined;
 
     expect(await service.revoke(client, transaction)).toEqual(client);
     expect(setpy).toHaveBeenCalledWith({ is_revoked: false });
@@ -108,10 +108,14 @@ describe('ClientRepoService', () => {
     const findSpy = jest
       .spyOn(model, 'findOne')
       .mockReturnValue(Promise.resolve(client));
-    const transaction = null;
+    const transaction = undefined;
 
     expect(
-      await service.findForIdAndSecret(client.id, client.secret, transaction),
+      await service.findForIdAndSecret(
+        client.id,
+        client.secret as string,
+        transaction,
+      ),
     ).toEqual(client);
 
     expect(findSpy).toHaveBeenCalledWith({
@@ -124,11 +128,15 @@ describe('ClientRepoService', () => {
     const client: ClientModel = { id: 'client', secret: 'secret' } as any;
     const findSpy = jest
       .spyOn(model, 'findOne')
-      .mockReturnValue(Promise.resolve(undefined));
-    const transaction = null;
+      .mockReturnValue(Promise.resolve(null));
+    const transaction = undefined;
 
     expect(
-      await service.findForIdAndSecret(client.id, client.secret, transaction),
+      await service.findForIdAndSecret(
+        client.id,
+        client.secret as string,
+        transaction,
+      ),
     ).toEqual(null);
 
     expect(findSpy).toHaveBeenCalledWith({

@@ -148,7 +148,7 @@ export class ProcessMessagingService implements OnApplicationBootstrap {
         return;
       }
       if (event.hasOwnProperty('command') && event.hasOwnProperty('message')) {
-        emitter.next(event as InterProcessCommunication);
+        emitter.next(event as InterProcessCommunication<T>);
       }
     };
     worker.addListener('message', handler);

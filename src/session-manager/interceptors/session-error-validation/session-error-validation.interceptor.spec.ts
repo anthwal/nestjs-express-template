@@ -1,6 +1,7 @@
 import { SessionErrorValidationInterceptor } from './session-error-validation.interceptor';
 import { FlashService } from '../../services/flash/flash.service';
 import { firstValueFrom, of } from 'rxjs';
+import { ExecutionContext } from '@nestjs/common';
 
 // The specs mock connect-flash's request.flash(); this FlashService forwards to that mock
 const requestFlash = {
@@ -22,8 +23,8 @@ describe('SessionErrorValidationInterceptor', () => {
   });
 
   it('should return original value if response is not type of object', async () => {
-    const request: any = {
-      flash: (value) => value,
+    const request = {
+      flash: (key: string): unknown => key,
     };
 
     const flashSpy = jest.spyOn(request, 'flash').mockReturnValueOnce([]);
@@ -35,15 +36,17 @@ describe('SessionErrorValidationInterceptor', () => {
     const next = { handle: () => of(true) };
 
     expect(
-      await firstValueFrom(interceptor.intercept(context as any, next)),
+      await firstValueFrom(
+        interceptor.intercept(context as unknown as ExecutionContext, next),
+      ),
     ).toEqual(true);
 
     expect(flashSpy).toHaveBeenCalled();
   });
 
   it('should set empty object when flash message is empty', async () => {
-    const request: any = {
-      flash: (value) => value,
+    const request = {
+      flash: (key: string): unknown => key,
     };
 
     const flashSpy = jest.spyOn(request, 'flash').mockReturnValueOnce([]);
@@ -55,7 +58,9 @@ describe('SessionErrorValidationInterceptor', () => {
     const next = { handle: () => of({}) };
 
     expect(
-      await firstValueFrom(interceptor.intercept(context as any, next)),
+      await firstValueFrom(
+        interceptor.intercept(context as unknown as ExecutionContext, next),
+      ),
     ).toEqual(
       expect.objectContaining({
         _errorBag: { all: [], errors: {} },
@@ -66,8 +71,8 @@ describe('SessionErrorValidationInterceptor', () => {
   });
 
   it('should map validation errors to error bag when session has errors', async () => {
-    const request: any = {
-      flash: (value) => value,
+    const request = {
+      flash: (key: string): unknown => key,
     };
 
     const errors = {
@@ -85,7 +90,9 @@ describe('SessionErrorValidationInterceptor', () => {
     const next = { handle: () => of({}) };
 
     expect(
-      await firstValueFrom(interceptor.intercept(context as any, next)),
+      await firstValueFrom(
+        interceptor.intercept(context as unknown as ExecutionContext, next),
+      ),
     ).toEqual(
       expect.objectContaining({
         _errorBag: { all: ['error value'], errors },

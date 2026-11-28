@@ -1,5 +1,9 @@
 import { RedirectFromLoginFilter } from './redirect-to-login.filter';
-import { HttpStatus, UnauthorizedException } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  HttpStatus,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { IntendManagerService } from '../../services/intend-manager/intend-manager.service';
 
 // @nest12-rollback: const DefaultValue = 'will-not-match';
@@ -8,8 +12,8 @@ import { IntendManagerService } from '../../services/intend-manager/intend-manag
 describe('RedirectToLoginFilter', () => {
   let filter: RedirectFromLoginFilter;
   const intendManager: IntendManagerService = {
-    getUrl: (value) => value,
-    setUrl: (value) => value,
+    getUrl: (value: unknown) => value,
+    setUrl: (value: unknown) => value,
   } as any;
 
   beforeEach(() => {
@@ -28,10 +32,10 @@ describe('RedirectToLoginFilter', () => {
       method: 'GET',
       // @nest12-rollback: url: 'currentUrl',
       originalUrl: 'currentUrl',
-      session: { save: (value) => value },
+      session: { save: (callback: () => void): unknown => callback },
     };
     const response = {
-      redirect: (value) => value,
+      redirect: (value: string) => value,
     };
     const host = {
       switchToHttp: () => ({
@@ -50,7 +54,7 @@ describe('RedirectToLoginFilter', () => {
       .spyOn(request.session, 'save')
       .mockImplementation((callback: () => void) => callback());
 
-    filter.catch(exception, host as any);
+    filter.catch(exception, host as unknown as ArgumentsHost);
     expect(getUrlSpy).not.toHaveBeenCalledWith(request);
     // @nest12-rollback: expect(setUrlSpy).toHaveBeenCalledWith(request, request.url);
     expect(setUrlSpy).toHaveBeenCalledWith(request, request.originalUrl);
@@ -66,10 +70,10 @@ describe('RedirectToLoginFilter', () => {
       method: 'POST',
       // @nest12-rollback: url: 'currentUrl',
       originalUrl: 'currentUrl',
-      session: { save: (value) => value },
+      session: { save: (callback: () => void): unknown => callback },
     };
     const response = {
-      redirect: (value) => value,
+      redirect: (value: string) => value,
     };
     const host = {
       switchToHttp: () => ({
@@ -88,7 +92,7 @@ describe('RedirectToLoginFilter', () => {
       .spyOn(request.session, 'save')
       .mockImplementation((callback: () => void) => callback());
 
-    filter.catch(exception, host as any);
+    filter.catch(exception, host as unknown as ArgumentsHost);
     expect(getUrlSpy).not.toHaveBeenCalledWith(request);
     expect(setUrlSpy).toHaveBeenCalledWith(request, null);
     expect(redirectSpy).toHaveBeenCalledWith('/');
@@ -101,8 +105,8 @@ describe('RedirectToLoginFilter', () => {
       headers: { accept: 'text/html', 'x-requested-with': 'XMLHttpRequest' },
     };
     const response = {
-      status: (value) => value,
-      json: (value) => value,
+      status: (value: number): unknown => value,
+      json: (value: unknown) => value,
       url: 'url',
       method: 'get',
       session: {},
@@ -117,7 +121,7 @@ describe('RedirectToLoginFilter', () => {
     const statusSpy = jest.spyOn(response, 'status').mockReturnValue(response);
     const jsonSpy = jest.spyOn(response, 'json');
 
-    filter.catch(exception, host as any);
+    filter.catch(exception, host as unknown as ArgumentsHost);
     expect(statusSpy).toHaveBeenCalledWith(HttpStatus.UNAUTHORIZED);
     expect(jsonSpy).toHaveBeenCalledWith({
       errors: { error: [exception.message] },
@@ -129,8 +133,8 @@ describe('RedirectToLoginFilter', () => {
     // @nest12-rollback: const request = { xhr: false, accepts: () => 'json' };
     const request = { headers: { accept: 'application/json' } };
     const response = {
-      status: (value) => value,
-      json: (value) => value,
+      status: (value: number): unknown => value,
+      json: (value: unknown) => value,
     };
     const host = {
       switchToHttp: () => ({
@@ -142,7 +146,7 @@ describe('RedirectToLoginFilter', () => {
     const statusSpy = jest.spyOn(response, 'status').mockReturnValue(response);
     const jsonSpy = jest.spyOn(response, 'json');
 
-    filter.catch(exception, host as any);
+    filter.catch(exception, host as unknown as ArgumentsHost);
     expect(statusSpy).toHaveBeenCalledWith(HttpStatus.UNAUTHORIZED);
     expect(jsonSpy).toHaveBeenCalledWith({
       errors: { error: [exception.message] },

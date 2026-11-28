@@ -21,9 +21,11 @@ export class MethodChangeMiddleware implements NestMiddleware {
     const requestMethod = req.method ?? '';
     let overrideMethod = requestMethod;
     if (typeof req.body === 'object') {
+      // @nest12-rollback: overrideMethod = (req.body as never as { _method?: string | undefined })._method || requestMethod;
+      // (a non-string _method, e.g. {"_method": 1}, crashed .toLowerCase() below with a 500)
+      const bodyMethod = (req.body as { _method?: unknown } | null)?._method;
       overrideMethod =
-        (req.body as never as { _method?: string | undefined })._method ||
-        requestMethod;
+        (typeof bodyMethod === 'string' && bodyMethod) || requestMethod;
 
       if (!this.allowedMethods.includes(overrideMethod.toLowerCase())) {
         overrideMethod = requestMethod;

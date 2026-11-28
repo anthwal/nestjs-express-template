@@ -18,8 +18,7 @@ export class CheckShowPasswordGuard implements CanActivate {
     const sessionId = request.query.stateId;
 
     return (
-      !!sessionId &&
-      (request.session as any).passwordContent?.passwordId === sessionId
+      !!sessionId && request.session.passwordContent?.passwordId === sessionId
     );
   }
 }

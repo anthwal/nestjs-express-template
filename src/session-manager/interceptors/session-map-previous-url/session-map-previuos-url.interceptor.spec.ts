@@ -1,4 +1,5 @@
 import { SessionMapPreviousUrlInterceptor } from './session-map-previous-url-interceptor.service';
+import { ExecutionContext } from '@nestjs/common';
 import { firstValueFrom, of } from 'rxjs';
 
 describe('SessionIntendedUrlInterceptor', () => {
@@ -32,7 +33,9 @@ describe('SessionIntendedUrlInterceptor', () => {
 
     const next = { handle: () => of(true) };
 
-    await firstValueFrom(interceptor.intercept(context as any, next));
+    await firstValueFrom(
+      interceptor.intercept(context as unknown as ExecutionContext, next),
+    );
     expect(request).toEqual(
       expect.objectContaining({
         session: expect.objectContaining({
@@ -59,7 +62,9 @@ describe('SessionIntendedUrlInterceptor', () => {
 
     const next = { handle: () => of(true) };
 
-    await firstValueFrom(interceptor.intercept(context as any, next));
+    await firstValueFrom(
+      interceptor.intercept(context as unknown as ExecutionContext, next),
+    );
     expect(request).toEqual(
       expect.objectContaining({
         session: expect.objectContaining({
@@ -89,7 +94,9 @@ describe('SessionIntendedUrlInterceptor', () => {
 
     const next = { handle: () => of(true) };
 
-    await firstValueFrom(interceptor.intercept(context as any, next));
+    await firstValueFrom(
+      interceptor.intercept(context as unknown as ExecutionContext, next),
+    );
     expect(request).toEqual(
       expect.objectContaining({
         session: expect.objectContaining({

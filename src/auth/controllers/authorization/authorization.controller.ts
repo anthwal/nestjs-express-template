@@ -31,7 +31,7 @@ import { ApiExcludeController } from '@nestjs/swagger';
 import { PasswordDto } from '../../dtos/password.dto';
 import { randomUUID } from 'node:crypto';
 import { PasswordRedirector } from '../../redirectors/password/password.redirector';
-import { Session } from 'express-session';
+import { Session, SessionData } from 'express-session';
 import { CheckShowPasswordGuard } from '../../guards/check-show-password/check-show-password.guard';
 import { CanRestartLoginGuard } from '../../guards/can-restart-login/can-restart-login.guard';
 import { RestartLoginRedirector } from '../../redirectors/restart-login/restart-login.redirector';
@@ -74,12 +74,16 @@ export class AuthorizationController {
   })
   public async registerEmailForPasswordFlow(
     @Body() passwordDto: PasswordDto,
-    @SessionDecorator() session: Session,
+    @SessionDecorator() session: Session & Partial<SessionData>,
   ) {
     const passwordId = randomUUID();
-    (session as any).passwordContent = { ...passwordDto, passwordId };
+    session.passwordContent = {
+      token: passwordDto.token,
+      email: passwordDto.email,
+      passwordId,
+    };
     await new Promise((res) => session.save(() => res(true)));
-    return (session as any).passwordContent;
+    return session.passwordContent;
   }
 
   @Header('Cache-Control', 'no-cache, no-store, must-revalidate')
@@ -110,9 +114,11 @@ export class AuthorizationController {
     messageBefore:
       'Oauth2: Clearing password form state and redirecting back to login for restart process',
   })
-  public restartLoginFlow(@SessionDecorator() session: Session) {
-    const passwordContent = (session as any).passwordContent;
-    (session as any).passwordContent = undefined;
+  public restartLoginFlow(
+    @SessionDecorator() session: Session & Partial<SessionData>,
+  ) {
+    const passwordContent = session.passwordContent;
+    session.passwordContent = undefined;
 
     return passwordContent;
   }
