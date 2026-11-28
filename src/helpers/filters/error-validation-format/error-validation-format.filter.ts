@@ -4,6 +4,7 @@ import {
   ExceptionFilter,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { HttpAdapterHost } from '@nestjs/core';
 // @nest12-rollback: import { Request, Response } from 'express';
 import {
   NodeRequest as Request,
@@ -35,9 +36,17 @@ export class ErrorValidationFormatFilter implements ExceptionFilter {
     'current_password',
   ];
 
-  constructor(private readonly flash: FlashService) {}
+  // @nest12-rollback: constructor(private readonly flash: FlashService) {}
+  constructor(
+    private readonly flash: FlashService,
+    private readonly adapterHost: HttpAdapterHost,
+  ) {}
 
-  catch(exception: UnprocessableEntityException, host: ArgumentsHost) {
+  // @nest12-rollback: catch(exception: UnprocessableEntityException, host: ArgumentsHost) {
+  async catch(
+    exception: UnprocessableEntityException,
+    host: ArgumentsHost,
+  ): Promise<void> {
     const response = host.switchToHttp().getResponse<Response>();
     const request = host.switchToHttp().getRequest<Request>();
     const errorResponse: DefaultValidationError =
@@ -53,6 +62,18 @@ export class ErrorValidationFormatFilter implements ExceptionFilter {
       response.status(exception.getStatus()).json({
         errors,
         message: errorResponse.error,
+      });
+      return;
+    }
+
+    // Redirecting back suits form submissions only. A page GET has no form to return to, and its
+    // "previous url" is the same invalid url (SessionMapPreviousUrlInterceptor runs before validation),
+    // so redirecting would loop.
+    if (['GET', 'HEAD'].includes(request.method?.toUpperCase() ?? '')) {
+      const { httpAdapter } = this.adapterHost;
+      httpAdapter.status(response, exception.getStatus());
+      await httpAdapter.render(response, 'errors/invalid-request', {
+        errors: Object.values(errors).flat(),
       });
       return;
     }

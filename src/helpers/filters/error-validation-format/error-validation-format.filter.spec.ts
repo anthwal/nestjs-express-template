@@ -1,4 +1,5 @@
 import { ArgumentsHost, UnprocessableEntityException } from '@nestjs/common';
+import { HttpAdapterHost } from '@nestjs/core';
 import { ErrorValidationFormatFilter } from './error-validation-format.filter';
 import { FlashService } from '../../../session-manager/services/flash/flash.service';
 import {
@@ -22,12 +23,20 @@ describe('ErrorValidationFormatFilter', () => {
       'The given data was invalid.',
     );
 
-  const httpHost = (accept: string, body: object, referrer?: string) => {
+  const httpAdapter = { status: jest.fn(), render: jest.fn() };
+
+  const httpHost = (
+    accept: string,
+    body: object,
+    referrer?: string,
+    method = 'POST',
+  ) => {
     const session = {
       flash: { [SESSION_VALIDATION_ERROR_KEY]: ['stale'] },
       save: (callback: () => void) => callback(),
     };
     const request = {
+      method,
       headers: { accept },
       body,
       session,
@@ -49,7 +58,11 @@ describe('ErrorValidationFormatFilter', () => {
 
   beforeEach(() => {
     // @nest12-rollback: new ErrorValidationFormatFilter() (connect-flash on the request)
-    filter = new ErrorValidationFormatFilter(flash);
+    httpAdapter.status.mockReset();
+    httpAdapter.render.mockReset();
+    filter = new ErrorValidationFormatFilter(flash, {
+      httpAdapter,
+    } as unknown as HttpAdapterHost);
   });
 
   it('should be defined', () => {
@@ -57,14 +70,14 @@ describe('ErrorValidationFormatFilter', () => {
     expect(filter).toBeDefined();
   });
 
-  it('should flash the errors and inputs, without passwords, and redirect back for pages', () => {
+  it('should flash the errors and inputs, without passwords, and redirect back for form submissions', async () => {
     const { host, response, session } = httpHost(
       'text/html',
       { email: 'not-an-email', password: 'secret', password_confirmation: 's' },
       'http://localhost/login',
     );
 
-    filter.catch(exception(), host);
+    await filter.catch(exception(), host);
 
     expect(session.flash).toEqual({
       // replaces earlier errors instead of adding to them
@@ -76,12 +89,37 @@ describe('ErrorValidationFormatFilter', () => {
     expect(response.redirect).toHaveBeenCalledWith('http://localhost/login');
   });
 
-  it('should answer JSON requests with the errors and flash nothing', () => {
+  it.each(['GET', 'HEAD'])(
+    'should render the invalid-request page for %s page requests instead of redirecting back',
+    async (method) => {
+      const { host, response, session } = httpHost(
+        'text/html',
+        {},
+        'http://localhost/oauth/authorization',
+        method,
+      );
+
+      await filter.catch(exception(), host);
+
+      expect(httpAdapter.status).toHaveBeenCalledWith(response, 422);
+      expect(httpAdapter.render).toHaveBeenCalledWith(
+        response,
+        'errors/invalid-request',
+        { errors: ['email must be an email'] },
+      );
+      expect(response.redirect).not.toHaveBeenCalled();
+      expect(session.flash).toEqual({
+        [SESSION_VALIDATION_ERROR_KEY]: ['stale'],
+      });
+    },
+  );
+
+  it('should answer JSON requests with the errors and flash nothing', async () => {
     const { host, response, session } = httpHost('application/json', {
       email: 'x',
     });
 
-    filter.catch(exception(), host);
+    await filter.catch(exception(), host);
 
     expect(response.status).toHaveBeenCalledWith(422);
     expect(response.json).toHaveBeenCalledWith({
