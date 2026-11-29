@@ -132,4 +132,6 @@ export interface CorsConfig {
 export interface OauthConfig {
   /** Private-use uri schemes of native apps allowed as OAuth redirects, e.g. com.example.app */
   redirectSchemes: string[];
+  /** Milliseconds an authorization code can be exchanged after it is issued */
+  authorizationCodeLifetime: number;
 }
