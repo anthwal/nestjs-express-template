@@ -21,8 +21,9 @@ export class MapUserToSessionInterceptor implements NestInterceptor {
         from(result.$get('user') as Promise<UserModel>)
           .pipe(
             switchMap((user) =>
+              // @nest12-rollback: mapSessionWithUser(request.session, user)
               this.auth.mapSessionWithUser(
-                context.switchToHttp().getRequest<Request>().session,
+                context.switchToHttp().getRequest<Request>(),
                 user,
               ),
             ),

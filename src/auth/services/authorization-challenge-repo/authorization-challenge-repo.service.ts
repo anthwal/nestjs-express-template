@@ -58,11 +58,13 @@ export class AuthorizationChallengeRepoService {
   ): Promise<AuthorizationChallengeModel | false> {
     const result = await this.consumeCode(code);
 
-    return this.compareChallengeAndVerifier(
-      result.challenge,
-      codeVerifier,
-      result.algorithm,
-    )
+    // @nest12-rollback: the client was not checked (a code issued before revoking still got tokens)
+    return !result.client.is_revoked &&
+      this.compareChallengeAndVerifier(
+        result.challenge,
+        codeVerifier,
+        result.algorithm,
+      )
       ? result
       : false;
   }
@@ -143,6 +145,9 @@ export class AuthorizationChallengeRepoService {
     clientId: string,
   ): Promise<AuthorizationChallengeModel | false> {
     const result = await this.consumeCode(code);
-    return result.client.id === clientId ? result : false;
+    // @nest12-rollback: return result.client.id === clientId ? result : false; (revoked clients passed)
+    return result.client.id === clientId && !result.client.is_revoked
+      ? result
+      : false;
   }
 }

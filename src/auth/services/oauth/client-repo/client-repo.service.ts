@@ -37,7 +37,22 @@ export class ClientRepoService {
   }
 
   /**
-   * Finds client for the id and secret
+   * Finds a client that is not revoked, or returns null
+   * @param id
+   * @param transaction
+   */
+  public async findActive(
+    id: string,
+    transaction?: Transaction,
+  ): Promise<ClientModel | null> {
+    return this.clientModel.findOne({
+      where: { id, is_revoked: false },
+      transaction,
+    });
+  }
+
+  /**
+   * Finds a client that is not revoked for the id and secret
    * @param id
    * @param secret
    * @param transaction
@@ -48,7 +63,8 @@ export class ClientRepoService {
     transaction?: Transaction,
   ): Promise<ClientModel | null> {
     return this.clientModel.findOne({
-      where: { id, secret },
+      // @nest12-rollback: where: { id, secret }, (revoked clients still got tokens)
+      where: { id, secret, is_revoked: false },
       transaction,
     });
   }
@@ -87,6 +103,6 @@ export class ClientRepoService {
     client: ClientModel,
     transaction?: Transaction,
   ): Promise<ClientModel> {
-    return client.set({ is_revoked: false }).save({ transaction });
+    return client.set({ is_revoked: true }).save({ transaction });
   }
 }

@@ -11,6 +11,11 @@ declare module 'express-session' {
     _previous?: {
       url: string | null;
     };
+    /** Session login (AuthService.mapSessionWithUser), read by WebGuard */
+    auth?: {
+      isAuth: boolean;
+      userId: string | null;
+    };
     /** Flash messages by key, managed by FlashService (same field connect-flash used) */
     flash?: Record<string, string[]>;
     /** Login flow state between the email and password steps (AuthorizationController) */

@@ -13,7 +13,7 @@ import { RefreshTokenModel } from '../../../databases/models/oauth/refresh-token
 const FakedEmail = 'email@email.com';
 
 type SessionCallback = (err?: unknown) => void;
-type MappedSession = Parameters<AuthService['mapSessionWithUser']>[0];
+type MappedRequest = Parameters<AuthService['mapSessionWithUser']>[0];
 describe('AuthService', () => {
   let service: AuthService;
   let hashService: HashEncryptService;
@@ -146,72 +146,59 @@ describe('AuthService', () => {
     expect(findSpy).toHaveBeenCalledWith('missing');
   });
 
-  it('should map user to session', async () => {
-    const session = {
-      save: jest.fn<void, [SessionCallback]>(),
-      regenerate: jest.fn<void, [SessionCallback]>(),
+  it('should regenerate the session, then write the login into the new session', async () => {
+    const save = jest.fn((callback: SessionCallback) => callback());
+    const regenerated: Record<string, unknown> = { save };
+    const request = {
+      session: {
+        visited: true,
+        // As express-session does: a new session object replaces request.session
+        regenerate: jest.fn((callback: SessionCallback) => {
+          request.session = regenerated as never;
+          callback();
+        }),
+      } as Record<string, unknown>,
     };
-
-    const regenerateSpy = jest
-      .spyOn(session, 'regenerate')
-      .mockImplementation((callback) => {
-        callback();
-      });
-
-    const saveSpy = jest
-      .spyOn(session, 'save')
-      .mockImplementation((callback) => {
-        callback();
-      });
-
     const user: UserModel = {
       id: '0193b6f0-0000-7000-8000-000000000001',
     } as any;
-    await service.mapSessionWithUser(session as unknown as MappedSession, user);
-    expect(session).toEqual(
-      expect.objectContaining({
-        auth: { isAuth: true, userId: user.id },
-      }),
-    );
-    expect(regenerateSpy).toHaveBeenCalled();
-    expect(saveSpy).toHaveBeenCalled();
+
+    await service.mapSessionWithUser(request as unknown as MappedRequest, user);
+
+    expect(request.session).toBe(regenerated);
+    expect(regenerated.auth).toEqual({
+      isAuth: true,
+      userId: '0193b6f0-0000-7000-8000-000000000001',
+    });
+    expect(save).toHaveBeenCalled();
   });
 
-  it('should throw error when mapping of user to session fails to be saved', async () => {
-    const session = {
-      save: jest.fn<void, [SessionCallback]>(),
-      regenerate: jest.fn<void, [SessionCallback]>(),
-    };
-
-    const saveSpy = jest
-      .spyOn(session, 'save')
-      .mockImplementation((callback) => {
-        callback('errorPassed');
-      });
-
-    const regenerateSpy = jest
-      .spyOn(session, 'regenerate')
-      .mockImplementation((callback) => {
-        callback();
-      });
-
+  it('should reject when the session cannot be regenerated or saved', async () => {
     const user: UserModel = {
       id: '0193b6f0-0000-7000-8000-000000000001',
     } as any;
-    let errorThrown = false;
-    try {
-      await service.mapSessionWithUser(
-        session as unknown as MappedSession,
+    const failingRegenerate = {
+      session: {
+        regenerate: (callback: SessionCallback) =>
+          callback('regenerate failed'),
+      },
+    };
+    const failingSave = {
+      session: {
+        regenerate: (callback: SessionCallback) => callback(),
+        save: (callback: SessionCallback) => callback('save failed'),
+      },
+    };
+
+    await expect(
+      service.mapSessionWithUser(
+        failingRegenerate as unknown as MappedRequest,
         user,
-      );
-    } catch (err) {
-      if (err === 'errorPassed') {
-        errorThrown = true;
-      }
-    }
-    expect(saveSpy).toHaveBeenCalled();
-    expect(errorThrown).toEqual(true);
-    expect(regenerateSpy).toHaveBeenCalled();
+      ),
+    ).rejects.toEqual('regenerate failed');
+    await expect(
+      service.mapSessionWithUser(failingSave as unknown as MappedRequest, user),
+    ).rejects.toEqual('save failed');
   });
 
   it('should return user when searching for user by token', async () => {

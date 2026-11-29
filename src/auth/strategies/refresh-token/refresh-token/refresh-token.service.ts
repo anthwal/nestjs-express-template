@@ -16,6 +16,8 @@ import { AuthService } from '../../../services/auth/auth.service';
 import moment from 'moment';
 import { ClientRepoService } from '../../../services/oauth/client-repo/client-repo.service';
 import { plainToInstance } from 'class-transformer';
+import { ClientModel } from '../../../../databases/models/oauth/client.model';
+import { GrantTypes } from '../../../grant-types/grant-type-implementation';
 
 @Injectable()
 export class RefreshTokenService extends PassportStrategy(
@@ -40,10 +42,8 @@ export class RefreshTokenService extends PassportStrategy(
       RefreshTokenDto,
     );
 
-    const client = await this.clientRepo.findForIdAndSecret(
-      payload.client_id,
-      payload.client_secret,
-    );
+    // @nest12-rollback: const client = await this.clientRepo.findForIdAndSecret(payload.client_id, payload.client_secret);
+    const client = await this.authenticateClient(payload);
     if (!client) {
       const errors: ValidationError[] = [
         {
@@ -72,7 +72,38 @@ export class RefreshTokenService extends PassportStrategy(
       throw new UnauthorizedException();
     }
 
+    // RFC 6749 §6: the refresh token must have been issued to the client refreshing it
+    const accessToken = await refreshToken.$get('accessToken');
+    if (accessToken?.client_id !== client.id) {
+      throw new UnauthorizedException();
+    }
+
     return refreshToken;
+  }
+
+  /**
+   * The client making the request, if it is active and authenticated: clients with a secret send it,
+   * PKCE clients (public: RFC 6749 §2.1) have none and send only their id (RFC 6749 §6)
+   * @param payload
+   * @protected
+   */
+  protected authenticateClient(
+    payload: RefreshTokenDto,
+  ): Promise<ClientModel | null> {
+    if (payload.client_secret) {
+      return this.clientRepo.findForIdAndSecret(
+        payload.client_id,
+        payload.client_secret,
+      );
+    }
+
+    return this.clientRepo
+      .findActive(payload.client_id)
+      .then((client) =>
+        client?.grant_type === GrantTypes.PKCE && !client.secret
+          ? client
+          : null,
+      );
   }
 
   /**

@@ -99,8 +99,21 @@ describe('ClientRepoService', () => {
     const transaction = undefined;
 
     expect(await service.revoke(client, transaction)).toEqual(client);
-    expect(setpy).toHaveBeenCalledWith({ is_revoked: false });
+    expect(setpy).toHaveBeenCalledWith({ is_revoked: true });
     expect(saveSpy).toHaveBeenCalledWith({ transaction });
+  });
+
+  it('should find only clients that are not revoked by id', async () => {
+    const client: ClientModel = { id: 'client' } as any;
+    const findSpy = jest
+      .spyOn(model, 'findOne')
+      .mockReturnValue(Promise.resolve(client));
+
+    expect(await service.findActive('client')).toEqual(client);
+    expect(findSpy).toHaveBeenCalledWith({
+      where: { id: 'client', is_revoked: false },
+      transaction: undefined,
+    });
   });
 
   it('should return client when searching with both client and secret and found', async () => {
@@ -119,7 +132,7 @@ describe('ClientRepoService', () => {
     ).toEqual(client);
 
     expect(findSpy).toHaveBeenCalledWith({
-      where: { id: client.id, secret: client.secret },
+      where: { id: client.id, secret: client.secret, is_revoked: false },
       transaction,
     });
   });
@@ -140,7 +153,7 @@ describe('ClientRepoService', () => {
     ).toEqual(null);
 
     expect(findSpy).toHaveBeenCalledWith({
-      where: { id: client.id, secret: client.secret },
+      where: { id: client.id, secret: client.secret, is_revoked: false },
       transaction,
     });
   });
