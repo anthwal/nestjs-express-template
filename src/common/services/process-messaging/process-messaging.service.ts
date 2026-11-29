@@ -9,6 +9,8 @@ import { finalize, Observable, Subject } from 'rxjs';
 import { Worker } from 'cluster';
 import * as cluster from 'cluster';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { CLS_ID, ClsService } from 'nestjs-cls';
+import { randomUUIDv7 } from 'node:crypto';
 
 @Injectable()
 export class ProcessMessagingService implements OnApplicationBootstrap {
@@ -28,29 +30,45 @@ export class ProcessMessagingService implements OnApplicationBootstrap {
   constructor(
     private logger: Logger,
     private eventEmitter: EventEmitter2,
+    private cls: ClsService,
   ) {}
 
   /**
    * Hook on application bootstrap to start process message listening
    */
   public async onApplicationBootstrap(): Promise<void> {
+    // @nest12-rollback: contexts were 'CommonModule', 'Message received on process', 'Command received on process'
     this.logger.log(
       `Starting to listen process messages for process with pid ${process.pid}`,
-      'CommonModule',
+      ProcessMessagingService.name,
     );
-    process.on('message', (event: InterProcessCommunication) => {
-      this.logger.debug(event, 'Message received on process');
-      this.generalMessageEmitter.next(event);
+    // Each message is its own execution (executionType IPC), like a request or a command run
+    process.on('message', (event: InterProcessCommunication) =>
+      this.inExecution(() => {
+        this.logger.debug(
+          'Message received on process',
+          { event },
+          ProcessMessagingService.name,
+        );
+        this.generalMessageEmitter.next(event);
 
-      if (!event) {
-        return;
-      }
+        if (!event) {
+          return;
+        }
 
-      if (event.hasOwnProperty('command') && event.hasOwnProperty('message')) {
-        this.logger.debug(event, 'Command received on process');
-        this.commandEmitter.next(event);
-      }
-    });
+        if (
+          event.hasOwnProperty('command') &&
+          event.hasOwnProperty('message')
+        ) {
+          this.logger.debug(
+            'Command received on process',
+            { event },
+            ProcessMessagingService.name,
+          );
+          this.commandEmitter.next(event);
+        }
+      }),
+    );
 
     this.subscribeToCommands().subscribe((commandReceived) =>
       this.convertCommandsToSystemEvents(commandReceived),
@@ -121,8 +139,12 @@ export class ProcessMessagingService implements OnApplicationBootstrap {
     try {
       worker.send(messageStructure);
     } catch (err) {
-      this.logger.error('Error sending command to worker');
-      this.logger.error(err);
+      // @nest12-rollback: this.logger.error('Error sending command to worker'); this.logger.error(err); (no context)
+      this.logger.error(
+        'Error sending command to worker',
+        ProcessMessagingService.name,
+      );
+      this.logger.error(err, ProcessMessagingService.name);
     }
   }
 
@@ -148,7 +170,10 @@ export class ProcessMessagingService implements OnApplicationBootstrap {
         return;
       }
       if (event.hasOwnProperty('command') && event.hasOwnProperty('message')) {
-        emitter.next(event as InterProcessCommunication<T>);
+        // A worker's message is its own execution in the primary (executionType IPC)
+        this.inExecution(() =>
+          emitter.next(event as InterProcessCommunication<T>),
+        );
       }
     };
     worker.addListener('message', handler);
@@ -184,10 +209,25 @@ export class ProcessMessagingService implements OnApplicationBootstrap {
         });
         break;
       default:
+        // @nest12-rollback: this.logger.warn('System event not mapped for command', commandReceived); (no context)
         this.logger.warn(
           'System event not mapped for command',
-          commandReceived,
+          { command: commandReceived.command },
+          ProcessMessagingService.name,
         );
     }
+  }
+
+  /**
+   * Runs a message handler in its own CLS context, so its log lines share one executionId
+   * @param handler
+   * @protected
+   */
+  protected inExecution(handler: () => void): void {
+    this.cls.run(() => {
+      this.cls.set(CLS_ID, randomUUIDv7());
+      this.cls.set('type', 'IPC');
+      handler();
+    });
   }
 }

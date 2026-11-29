@@ -11,6 +11,7 @@ import {
 import { catchError, map } from 'rxjs/operators';
 import { Worker } from 'cluster';
 import { SystemEvents } from '../../../system-events/system-events';
+import { ClsService, ClsServiceManager } from 'nestjs-cls';
 
 describe('ProcessMessagingService', () => {
   let service: ProcessMessagingService;
@@ -41,6 +42,10 @@ describe('ProcessMessagingService', () => {
         {
           provide: EventEmitter2,
           useValue: eventEmitter,
+        },
+        {
+          provide: ClsService,
+          useValue: ClsServiceManager.getClsService(),
         },
       ],
     }).compile();
@@ -335,5 +340,43 @@ describe('ProcessMessagingService', () => {
     });
 
     expect(emitSpy).toHaveBeenCalledWith(SystemEvents.SelfHealthStatus, null);
+  });
+
+  it('should handle each process message in its own IPC execution', async () => {
+    const cls = ClsServiceManager.getClsService();
+    await service.onApplicationBootstrap();
+    const seen: { type: unknown; id: unknown }[] = [];
+    service
+      .subscribeToMessages()
+      .subscribe(() => seen.push({ type: cls.get('type'), id: cls.getId() }));
+
+    onHandler?.('first');
+    onHandler?.('second');
+
+    expect(seen.map((execution) => execution.type)).toEqual(['IPC', 'IPC']);
+    expect(seen[0].id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7/);
+    expect(seen[0].id).not.toEqual(seen[1].id);
+  });
+
+  it("should handle a worker's command in its own IPC execution in the primary", () => {
+    const cls = ClsServiceManager.getClsService();
+    let messageHandler: ((event: unknown) => void) | undefined;
+    const worker = {
+      addListener: (_: string, handler: (event: unknown) => void) => {
+        messageHandler = handler;
+      },
+      removeListener: () => undefined,
+    } as unknown as Worker;
+    const seen: unknown[] = [];
+    service
+      .subscribeCommandsFromWorker(worker)
+      .subscribe(() => seen.push(cls.get('type')));
+
+    messageHandler?.({
+      command: CommunicationCommands.HealthCheckStatus,
+      message: null,
+    });
+
+    expect(seen).toEqual(['IPC']);
   });
 });

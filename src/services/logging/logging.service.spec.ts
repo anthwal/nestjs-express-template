@@ -153,4 +153,41 @@ describe('LoggingService', () => {
     expect(debug).toHaveBeenCalledTimes(1);
     expect(debug).toHaveBeenCalledWith('Shown', 'Probe');
   });
+
+  it('should add structured fields given before the context', () => {
+    const warn = jest
+      .spyOn(ConsoleLogger.prototype, 'warn')
+      .mockImplementation();
+
+    service.warn('Rejected', { rejectedRequestIdLength: 37 }, 'Probe');
+
+    expect(warn).toHaveBeenCalledWith(
+      'Rejected',
+      { rejectedRequestIdLength: 37 },
+      'Probe',
+    );
+  });
+
+  it("should add the request's trace to its lines", () => {
+    const log = jest.spyOn(ConsoleLogger.prototype, 'log').mockImplementation();
+
+    cls.run(() => {
+      cls.set(CLS_ID, '0193b6f0-0000-7000-8000-000000000001');
+      cls.set('type', 'REQUEST');
+      cls.set('traceId', '4bf92f3577b34da6a3ce929d0e0e4736');
+      cls.set('parentSpanId', '00f067aa0ba902b7');
+      service.log('Handled', 'Probe');
+    });
+
+    expect(log).toHaveBeenCalledWith(
+      'Handled',
+      {
+        executionType: 'REQUEST',
+        executionId: '0193b6f0-0000-7000-8000-000000000001',
+        traceId: '4bf92f3577b34da6a3ce929d0e0e4736',
+        parentSpanId: '00f067aa0ba902b7',
+      },
+      'Probe',
+    );
+  });
 });

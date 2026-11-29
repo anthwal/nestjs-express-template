@@ -23,12 +23,19 @@ export class LoggingService extends ConsoleLogger {
 
   // @nest12-rollback: every method passed only (generateMessage(message), context), e.g.
   // super.log(this.generateMessage(message), context);
-  public debug(message: unknown, context: string) {
+  // Now also log(message, fields, context): fields become structured params (top-level in json)
+  public debug(message: unknown, context: string): void;
+  public debug(
+    message: unknown,
+    fields: Record<string, unknown>,
+    context: string,
+  ): void;
+  public debug(message: unknown, ...fieldsAndContext: unknown[]): void {
     if (this.configService.getOrThrow<SystemConfig>('system').debug) {
       super.debug(
         this.generateMessage(message),
         ...this.executionParams(),
-        context,
+        ...fieldsAndContext,
       );
     }
   }
@@ -37,19 +44,31 @@ export class LoggingService extends ConsoleLogger {
     return this.log(message, context);
   }
 
-  public log(message: unknown, context: string) {
+  public log(message: unknown, context: string): void;
+  public log(
+    message: unknown,
+    fields: Record<string, unknown>,
+    context: string,
+  ): void;
+  public log(message: unknown, ...fieldsAndContext: unknown[]): void {
     super.log(
       this.generateMessage(message),
       ...this.executionParams(),
-      context,
+      ...fieldsAndContext,
     );
   }
 
-  public verbose(message: unknown, context: string) {
+  public verbose(message: unknown, context: string): void;
+  public verbose(
+    message: unknown,
+    fields: Record<string, unknown>,
+    context: string,
+  ): void;
+  public verbose(message: unknown, ...fieldsAndContext: unknown[]): void {
     super.verbose(
       this.generateMessage(message),
       ...this.executionParams(),
-      context,
+      ...fieldsAndContext,
     );
   }
 
@@ -78,19 +97,31 @@ export class LoggingService extends ConsoleLogger {
     );
   }
 
-  public fatal(message: unknown, context: string) {
+  public fatal(message: unknown, context: string): void;
+  public fatal(
+    message: unknown,
+    fields: Record<string, unknown>,
+    context: string,
+  ): void;
+  public fatal(message: unknown, ...fieldsAndContext: unknown[]): void {
     super.fatal(
       this.generateMessage(message),
       ...this.executionParams(),
-      context,
+      ...fieldsAndContext,
     );
   }
 
-  public warn(message: unknown, context: string) {
+  public warn(message: unknown, context: string): void;
+  public warn(
+    message: unknown,
+    fields: Record<string, unknown>,
+    context: string,
+  ): void;
+  public warn(message: unknown, ...fieldsAndContext: unknown[]): void {
     super.warn(
       this.generateMessage(message),
       ...this.executionParams(),
-      context,
+      ...fieldsAndContext,
     );
   }
 
@@ -98,16 +129,23 @@ export class LoggingService extends ConsoleLogger {
    * The current execution (request, command, …) as structured params, so the type and id are separate,
    * indexable fields instead of a `[TYPE-id]` message prefix. Nothing outside a CLS context.
    */
-  protected executionParams():
-    [{ executionType: string; executionId: string }] | [] {
+  protected executionParams(): [Record<string, string>] | [] {
     if (!this.clsService.isActive()) {
       return [];
     }
 
+    // traceId/parentSpanId: the W3C traceparent the request came with (RequestCorrelation)
+    const traceId = this.clsService.get<string | undefined>('traceId');
     return [
       {
         executionType: this.clsService.get<string>('type') || 'Default',
         executionId: this.clsService.getId(),
+        ...(traceId
+          ? {
+              traceId,
+              parentSpanId: this.clsService.get<string>('parentSpanId'),
+            }
+          : {}),
       },
     ];
   }
