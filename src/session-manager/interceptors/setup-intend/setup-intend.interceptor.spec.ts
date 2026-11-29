@@ -14,6 +14,8 @@ describe('SetupIntendInterceptor', () => {
     interceptor = new SetupIntendInterceptor(intendManager);
   });
 
+  afterEach(() => jest.restoreAllMocks());
+
   it('should be defined', () => {
     expect(interceptor).toBeDefined();
   });
@@ -40,4 +42,22 @@ describe('SetupIntendInterceptor', () => {
 
     expect(setupIntendSpy).toHaveBeenCalledWith(request);
   });
+
+  it.each(['/oauth/token', '/oauth/refresh', '/api/v1/users'])(
+    'should not touch the session on the stateless route %s',
+    async (originalUrl) => {
+      const context = {
+        switchToHttp: () => ({ getRequest: () => ({ originalUrl }) }),
+      } as unknown as ExecutionContext;
+      const setupIntendSpy = jest
+        .spyOn(intendManager, 'setupIntend')
+        .mockImplementation();
+
+      await firstValueFrom(
+        interceptor.intercept(context, { handle: () => of(true) }),
+      );
+
+      expect(setupIntendSpy).not.toHaveBeenCalled();
+    },
+  );
 });

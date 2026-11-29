@@ -69,6 +69,8 @@ export interface MailConfig {
 
 export interface SessionConfig extends Partial<SessionOptions> {
   driver: 'memory' | 'file';
+  /** Cookie name (SESSION_NAME, default nestjs-session); the OAuth login session adds `-oauth` */
+  name: string;
   secureCookie: boolean;
 }
 

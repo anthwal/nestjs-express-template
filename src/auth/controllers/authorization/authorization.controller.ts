@@ -37,7 +37,7 @@ import { CanRestartLoginGuard } from '../../guards/can-restart-login/can-restart
 import { RestartLoginRedirector } from '../../redirectors/restart-login/restart-login.redirector';
 import { AppendFormActionHeaderInterceptor } from '../../interceptors/append-form-action-header/append-form-action-header.interceptor';
 import { AuthorizationChallengeModel } from '../../../databases/models/oauth/authorization-challenge.model';
-import { MapUserToSessionInterceptor } from '../../interceptors/map-user-to-session/map-user-to-session.interceptor';
+// @nest12-rollback: import { MapUserToSessionInterceptor } from '../../interceptors/map-user-to-session/map-user-to-session.interceptor';
 // @nest12-rollback: import { InvalidAuthCredentialsFilter } from '../../filters/invalid-auth-credentials/invalid-auth-credentials.filter';
 
 @ApiExcludeController()
@@ -130,7 +130,9 @@ export class AuthorizationController {
     RedirectRouteInterceptor,
     SessionErrorValidationInterceptor,
     OldInputsInterceptor,
-    MapUserToSessionInterceptor,
+    // @nest12-rollback: MapUserToSessionInterceptor,
+    // (the app gets its tokens by exchanging the code; writing the app user into the session's `auth`
+    // and regenerating it logged the admin panel out)
     TransactionInterceptor,
   )
   @Post('login')

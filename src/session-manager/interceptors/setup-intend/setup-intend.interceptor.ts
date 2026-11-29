@@ -24,9 +24,11 @@ export class SetupIntendInterceptor implements NestInterceptor {
           //   request.url.includes('oauth/login') ||
           //   request.url.includes('oauth/refresh')
           // ) {
+          // @nest12-rollback: oauth/token was not skipped (each token call wrote the session)
           if (
             request.originalUrl.includes('api/v') ||
             request.originalUrl.includes('oauth/login') ||
+            request.originalUrl.includes('oauth/token') ||
             request.originalUrl.includes('oauth/refresh')
           ) {
             return true;

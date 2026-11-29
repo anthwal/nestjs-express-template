@@ -27,7 +27,7 @@ import { SessionConfigService } from './session-manager/services/session-config/
 import { SessionMapPreviousUrlInterceptor } from './session-manager/interceptors/session-map-previous-url/session-map-previous-url-interceptor.service';
 import { RedirectFromLoginFilter } from './session-manager/filters/redirect-to-login/redirect-to-login.filter';
 import { SetupIntendInterceptor } from './session-manager/interceptors/setup-intend/setup-intend.interceptor';
-import { KillForApiInterceptor } from './session-manager/interceptors/kill-for-api/kill-for-api.interceptor';
+// @nest12-rollback: import { KillForApiInterceptor } from './session-manager/interceptors/kill-for-api/kill-for-api.interceptor';
 import { registerApplicationContext } from './common/application-context';
 import { NestNodeApplication, NodeAdapter } from '@nestjs/platform-node';
 
@@ -102,7 +102,10 @@ async function bootstrap() {
     app.get(NotFoundConverterInterceptor),
     app.get(SessionMapPreviousUrlInterceptor),
     app.get(SetupIntendInterceptor),
-    app.get(KillForApiInterceptor),
+    // @nest12-rollback: app.get(KillForApiInterceptor),
+    // (it destroyed the session a request arrived with: an admin's, when the app's token or refresh call
+    // carried the admin host's cookie. Stateless routes no longer write the session, so with
+    // saveUninitialized false nothing is left behind to clean up.)
     new ContextInterceptor(),
   );
 
