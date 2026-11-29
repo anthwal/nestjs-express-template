@@ -6,6 +6,8 @@ declare global {
       OVERRIDE_ENV: string | undefined;
       APP_URL: string;
       APP_DEBUG?: 'true' | 'false';
+      /** json or pretty; unset: json when NODE_ENV=production */
+      LOG_FORMAT?: 'json' | 'pretty';
       APP_SECRET: string;
       DB_HOST: string;
       DB_NAME: string;

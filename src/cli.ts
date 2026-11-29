@@ -11,15 +11,17 @@ import { NestNodeApplication, NodeAdapter } from '@nestjs/platform-node';
 void (async () => {
   // @nest12-rollback: const app = await NestFactory.create(AppModule);
   // Without an explicit adapter NestFactory.create() falls back to Express.
+  // bufferLogs: startup lines wait for app.useLogger(LoggingService) below, so they follow LOG_FORMAT too
   const app = await NestFactory.create<NestNodeApplication>(
     AppModule,
     new NodeAdapter(),
+    { bufferLogs: true },
   );
   app.useLogger(app.get<LoggingService>(LoggingService));
   await app.init();
   // @nest12-rollback: await app.get(CommandService).exec();
   // Runs the command found in process.argv against the already-initialised application,
-  // inside one CLS context: every log line of this run carries the same [COMMAND-<uuid>] id.
+  // inside one CLS context: every log line of this run carries the same executionType/executionId.
   const cls = app.get(ClsService);
   await cls.run(async () => {
     // @nest12-rollback: cls.set(CLS_ID, crypto.randomUUID());

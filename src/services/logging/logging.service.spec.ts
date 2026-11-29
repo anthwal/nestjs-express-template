@@ -43,26 +43,92 @@ describe('LoggingService', () => {
     );
   });
 
-  it('should pass the params before the stack and context of errors', () => {
+  it.each([
+    [
+      'message and context',
+      ['Migration failed', 'RunMigrationCommand'],
+      ['Migration failed', 'RunMigrationCommand'],
+    ],
+    [
+      'message and stack',
+      ['Failed', 'Error: Failed\n    at x (file.ts:1:1)'],
+      ['Failed', 'Error: Failed\n    at x (file.ts:1:1)'],
+    ],
+    [
+      'message, stack and context',
+      ['Failed', 'Error: Failed\n    at x (file.ts:1:1)', 'Worker'],
+      ['Failed', 'Error: Failed\n    at x (file.ts:1:1)', 'Worker'],
+    ],
+  ])(
+    'should keep the caller context of errors logged with %s, params after the message',
+    (_, args, expected) => {
+      const error = jest
+        .spyOn(ConsoleLogger.prototype, 'error')
+        .mockImplementation();
+
+      cls.run(() => {
+        cls.set(CLS_ID, '0193b6f0-0000-7000-8000-000000000001');
+        cls.set('type', 'COMMAND');
+        service.error(...(args as [string, string?, string?]));
+      });
+
+      const [message, ...rest] = expected;
+      expect(error).toHaveBeenCalledWith(
+        message,
+        {
+          executionType: 'COMMAND',
+          executionId: '0193b6f0-0000-7000-8000-000000000001',
+        },
+        ...rest,
+      );
+    },
+  );
+
+  it('should hand error objects to ConsoleLogger as they are (Nest prints stack, cause and fields)', () => {
     const error = jest
       .spyOn(ConsoleLogger.prototype, 'error')
       .mockImplementation();
+    const exception = new Error('Login failed', {
+      cause: new Error('No user'),
+    });
+
+    service.error(exception);
+
+    expect(error).toHaveBeenCalledWith(exception);
+  });
+
+  it('should hand objects to ConsoleLogger as they are, also circular ones', () => {
+    const log = jest.spyOn(ConsoleLogger.prototype, 'log').mockImplementation();
+    const circular: Record<string, unknown> = { id: 1 };
+    circular.self = circular;
 
     cls.run(() => {
       cls.set(CLS_ID, '0193b6f0-0000-7000-8000-000000000001');
-      cls.set('type', 'COMMAND');
-      service.error('Failed', 'Error: Failed\n    at x (file.ts:1:1)');
+      cls.set('type', 'REQUEST');
+      service.log(circular, 'Probe');
     });
 
-    expect(error).toHaveBeenCalledWith(
-      'Failed',
-      {
-        executionType: 'COMMAND',
-        executionId: '0193b6f0-0000-7000-8000-000000000001',
-      },
-      'Error: Failed\n    at x (file.ts:1:1)',
-      'ExceptionsHandler',
+    expect(log).toHaveBeenCalledWith(
+      circular,
+      expect.objectContaining({ executionType: 'REQUEST' }),
+      'Probe',
     );
+  });
+
+  it.each([
+    ['json', true],
+    ['pretty', false],
+  ])('should print %s logs for LOG_FORMAT=%s', (logFormat, json) => {
+    const logger = new LoggingService(
+      {
+        getOrThrow: () => ({ debug: true, logFormat }),
+      } as unknown as ConfigService,
+      cls,
+    );
+
+    expect(
+      (logger as unknown as { options: { json?: boolean } }).options,
+    ).toEqual(expect.objectContaining({ json, flattenParams: true }));
   });
 
   it('should log without params outside a CLS context', () => {

@@ -36,6 +36,8 @@ interface WorkerConfig {
   isOnline: boolean;
 }
 
+// @nest12-rollback: the console.log/warn/error calls here (no context, no LOG_FORMAT) became
+// this.logger.log/warn/error(…, SetupClusterService.name)
 // @nest12-rollback: export class SetupClusterService {
 @Injectable()
 export class SetupClusterService implements BeforeApplicationShutdown {
@@ -122,19 +124,24 @@ export class SetupClusterService implements BeforeApplicationShutdown {
 
     // worker being restarted as previous worker instance found. Updating the attempt count and other information
     if (previousWorker) {
-      console.log('Checking attempts left to restart worker on cpu');
+      this.logger.log(
+        'Checking attempts left to restart worker on cpu',
+        SetupClusterService.name,
+      );
       const workerConfig = this.workerAttemptCheck.find(
         (worker) => worker.workerCpuId === workerCpuId,
       ) as WorkerConfig;
-      console.log(
+      this.logger.log(
         `Retry attempts left on worker for cpu ${workerCpuId} are ${workerConfig.attemptsRemaining}`,
+        SetupClusterService.name,
       );
 
       // checking if attempts have not exhausted if so then checking if all attempts from all workers are not exhausted
       // if so then the master system will exit and system will go down
       if (workerConfig.attemptsRemaining <= 0) {
-        console.error(
+        this.logger.error(
           `Attempts exhausted to restart worker on cpu ${workerCpuId}.`,
+          SetupClusterService.name,
         );
         this.checkAllWorkerRemainingAttempts();
         return;
@@ -153,28 +160,34 @@ export class SetupClusterService implements BeforeApplicationShutdown {
 
     this.setupSubscriptions(workerConfig, worker);
 
-    console.log(
+    this.logger.log(
       `Worker being started on cpu: ${workerCpuId} with process id ${worker.process.pid}`,
+      SetupClusterService.name,
     );
 
     worker.on('exit', (code, signal) => {
-      console.warn(
+      this.logger.warn(
         `Worker ${worker.process.pid} exited with code ${code} and signal ${signal}`,
+        SetupClusterService.name,
       );
       workerConfig.isOnline = false;
       // Workers stopped by a shutdown are not replaced
       if (this.shuttingDown) {
         return;
       }
-      console.warn(
+      this.logger.warn(
         `Attempting to fork new worker for exited worker ${worker.process.pid}`,
+        SetupClusterService.name,
       );
       // @nest12-rollback: workerConfig.isOnline = false; (was after the warning above)
       this.startWorker(workerCpuId, worker);
     });
 
     worker.on('online', () => {
-      console.log(`Worker with pid ${worker.process.pid} is online`);
+      this.logger.log(
+        `Worker with pid ${worker.process.pid} is online`,
+        SetupClusterService.name,
+      );
       workerConfig.isOnline = true;
       this.startHealthCheckOnWorker(worker);
     });
@@ -189,8 +202,9 @@ export class SetupClusterService implements BeforeApplicationShutdown {
     // checking health of worker for every {configured time through config} in millisecond
     // if health check is not returned in 500 ms then system auto marks the health check as failed
     // if health check found is failed the auditing is started which monitors for audit attempts and decides to kill or keep
-    console.log(
+    this.logger.log(
       `Starting health check for worker with pid ${worker.process.pid}`,
+      SetupClusterService.name,
     );
 
     const healthCheckTimerConfig =
@@ -248,8 +262,9 @@ export class SetupClusterService implements BeforeApplicationShutdown {
       .pipe(
         tap((result) => {
           if (auditState.isAuditing === false) {
-            console.log(
+            this.logger.log(
               `Worker with pid ${worker.process.pid} received failed health check. Starting audit process for health stability`,
+              SetupClusterService.name,
             );
           }
           auditState.isAuditing = true;
@@ -264,8 +279,9 @@ export class SetupClusterService implements BeforeApplicationShutdown {
       .pipe(filter(() => auditState.checks >= auditState.totalChecks))
       .pipe(map(() => auditState))
       .subscribe((finalAuditStatus) => {
-        console.log(
+        this.logger.log(
           `Health check data collected for audit of Worker with pid ${worker.process.pid}. Now auditing`,
+          SetupClusterService.name,
         );
         if (
           (finalAuditStatus.passedChecks / finalAuditStatus.totalChecks) *
@@ -273,8 +289,9 @@ export class SetupClusterService implements BeforeApplicationShutdown {
             finalAuditStatus.threshold &&
           !finalAuditStatus.lastFailed
         ) {
-          console.log(
+          this.logger.log(
             `Main audit passed. Resetting audit state for worker ${worker.process.pid}`,
+            SetupClusterService.name,
           );
           finalAuditStatus.isAuditing = false;
           finalAuditStatus.checks = 0;
@@ -282,8 +299,9 @@ export class SetupClusterService implements BeforeApplicationShutdown {
           finalAuditStatus.lastFailed = false;
           return;
         }
-        console.log(
+        this.logger.log(
           `Killing the worker with pid ${worker.process.pid} as health check audit failed`,
+          SetupClusterService.name,
         );
         auditSubscription.unsubscribe();
         worker.kill();
@@ -359,8 +377,9 @@ export class SetupClusterService implements BeforeApplicationShutdown {
     );
 
     if (!hasWorkerWithAttempts) {
-      console.error(
+      this.logger.error(
         'All attempts on restart worker on all cpu exhausted. Exiting the master process',
+        SetupClusterService.name,
       );
       this.closeEvent.next(true);
     }

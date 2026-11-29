@@ -22,24 +22,51 @@ describe('GenerateClientCommand', () => {
     command = module.get<GenerateClientCommand>(GenerateClientCommand);
   });
 
-  it('should create a client and log its credentials', async () => {
+  it('should log the client without its secret and show the secret once as command output', async () => {
+    const write = jest
+      .spyOn(process.stdout, 'write')
+      .mockImplementation(() => true);
     clientRepo.create.mockResolvedValue({
       id: 'client-id',
       secret: 'client-secret',
+      grant_type: GrantTypes.ImplicitPassword,
+    });
+
+    await command.run(['web', GrantTypes.ImplicitPassword]);
+
+    expect(clientRepo.create).toHaveBeenCalledWith(
+      'web',
+      GrantTypes.ImplicitPassword,
+    );
+    expect(logger.log).toHaveBeenCalledWith(
+      { clientId: 'client-id', grantType: GrantTypes.ImplicitPassword },
+      GenerateClientCommand.name,
+    );
+    expect(JSON.stringify(logger.log.mock.calls)).not.toContain(
+      'client-secret',
+    );
+    expect(write).toHaveBeenCalledWith(
+      expect.stringContaining('Client secret: client-secret'),
+    );
+    write.mockRestore();
+  });
+
+  it('should say a PKCE client has no secret', async () => {
+    const write = jest
+      .spyOn(process.stdout, 'write')
+      .mockImplementation(() => true);
+    clientRepo.create.mockResolvedValue({
+      id: 'client-id',
+      secret: null,
       grant_type: GrantTypes.PKCE,
     });
 
-    await command.run(['web', GrantTypes.PKCE]);
+    await command.run(['app', GrantTypes.PKCE]);
 
-    expect(clientRepo.create).toHaveBeenCalledWith('web', GrantTypes.PKCE);
-    expect(logger.log).toHaveBeenCalledWith(
-      {
-        clientId: 'client-id',
-        clientSecret: 'client-secret',
-        grantType: GrantTypes.PKCE,
-      },
-      GenerateClientCommand.name,
+    expect(write).toHaveBeenCalledWith(
+      expect.stringContaining('No secret: PKCE clients are public.'),
     );
+    write.mockRestore();
   });
 
   it('should reject a grant type that is not one of the choices', async () => {

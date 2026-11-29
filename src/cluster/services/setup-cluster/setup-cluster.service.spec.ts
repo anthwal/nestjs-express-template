@@ -37,7 +37,7 @@ describe('SetupClusterService', () => {
   };
   const cluster_config = { enable: true, maxWorkerAttempts: 3, cpuMax: 1 };
   const configService = { getOrThrow: jest.fn(() => cluster_config) };
-  const logger = { log: jest.fn() };
+  const logger = { log: jest.fn(), warn: jest.fn(), error: jest.fn() };
 
   beforeEach(async () => {
     jest.spyOn(console, 'log').mockImplementation(() => undefined);

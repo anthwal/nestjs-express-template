@@ -45,13 +45,18 @@ export class GenerateClientCommand extends CommandRunner {
       GenerateClientCommand.name,
     );
     const client = await this.clientRepo.create(name, grantType);
+    // @nest12-rollback: this.logger.log({ clientId: client.id, clientSecret: client.secret, grantType: client.grant_type }, …)
+    // (the secret went into the logs, and with them to every log collector)
     this.logger.log(
-      {
-        clientId: client.id,
-        clientSecret: client.secret,
-        grantType: client.grant_type,
-      },
+      { clientId: client.id, grantType: client.grant_type },
       GenerateClientCommand.name,
+    );
+    // Shown once, as command output: not a log line
+    process.stdout.write(
+      `\nClient id:     ${client.id}\n` +
+        (client.secret
+          ? `Client secret: ${client.secret}\nStore the secret now: it is not shown again.\n\n`
+          : 'No secret: PKCE clients are public.\n\n'),
     );
   }
 }

@@ -8,6 +8,7 @@ import {
 } from './environment/environment-types.interface';
 import {
   INestApplication,
+  Logger,
   UnprocessableEntityException,
   ValidationError,
   ValidationPipe,
@@ -32,9 +33,11 @@ import { registerApplicationContext } from './common/application-context';
 import { NestNodeApplication, NodeAdapter } from '@nestjs/platform-node';
 
 async function bootstrap() {
+  // bufferLogs: startup lines wait for app.useLogger(LoggingService) below, so they follow LOG_FORMAT too
   const app = await NestFactory.create<NestNodeApplication>(
     AppModule,
     new NodeAdapter(),
+    { bufferLogs: true },
   );
   // On any shutdown signal Nest knows (undefined = all of ShutdownSignal: SIGTERM, SIGINT, SIGHUP, …):
   // stop taking new connections, let in-flight requests finish, then run the onModuleDestroy /
@@ -123,7 +126,11 @@ async function bootstrap() {
 async function clusterStart() {
   // @nest12-rollback: const app = await NestFactory.create(ClusterModule);
   // The cluster manager serves no HTTP; without an adapter NestFactory.create() falls back to Express.
-  const app = await NestFactory.createApplicationContext(ClusterModule);
+  const app = await NestFactory.createApplicationContext(ClusterModule, {
+    bufferLogs: true,
+  });
+  // The cluster primary's own lines (worker starts, exits, restarts) in the same format as the app's
+  app.useLogger(app.get(LoggingService));
   const clusterService = app.get(SetupClusterService);
   // Only a cluster primary has workers to stop (SetupClusterService.beforeApplicationShutdown). In a worker
   // or a single process, the app created by bootstrap() listens for the signals instead.
@@ -162,6 +169,7 @@ clusterStart()
     const clusterService = app.get(SetupClusterService);
     clusterService.closeEvent.asObservable().subscribe(() => process.exit());
   })
-  .catch((err) => console.error(err));
+  // @nest12-rollback: .catch((err) => console.error(err));
+  .catch((err: unknown) => new Logger(clusterStart.name).error(err));
 
 //todo: replace @nestjs/terminus nestjs-command nestjs-form-data @nestjs-modules/mailer @nestjs/sequelize internal imports to the current api boundary, and check feasibility of pagination-sample.ts

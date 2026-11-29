@@ -13,6 +13,8 @@ export interface SystemConfig {
   maxRssMemory: number;
   debug: boolean;
   checkMemory: boolean;
+  /** LOG_FORMAT; default json when NODE_ENV=production, pretty otherwise */
+  logFormat: 'json' | 'pretty';
 }
 
 export interface ClusterConfig {

@@ -17,6 +17,10 @@ export const systemConfig = () => {
       url: process.env.APP_URL
         ? process.env.APP_URL
         : `http://localhost:${port}`,
+      // json: one JSON object per line, for log collectors; pretty: coloured text for local work
+      logFormat:
+        process.env.LOG_FORMAT ??
+        (process.env.NODE_ENV === 'production' ? 'json' : 'pretty'),
     } as SystemConfig,
   };
 };

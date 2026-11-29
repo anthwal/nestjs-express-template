@@ -61,7 +61,7 @@ export class GenerateOauthKeysCommand extends CommandRunner {
    */
   public async savePrivateKey(privateKey: string): Promise<boolean> {
     this.log.debug('Private key generated', GenerateOauthKeysCommand.name);
-    this.log.debug(privateKey, GenerateOauthKeysCommand.name);
+    // @nest12-rollback: this.log.debug(privateKey, GenerateOauthKeysCommand.name); (keys do not belong in logs)
     this.log.debug(
       'Starting to write private key in file',
       GenerateOauthKeysCommand.name,
@@ -81,7 +81,7 @@ export class GenerateOauthKeysCommand extends CommandRunner {
    */
   public async savePublicKey(publicKey: string): Promise<boolean> {
     this.log.debug('Public key generated', GenerateOauthKeysCommand.name);
-    this.log.debug(publicKey, GenerateOauthKeysCommand.name);
+    // @nest12-rollback: this.log.debug(publicKey, GenerateOauthKeysCommand.name); (keys do not belong in logs)
     this.log.debug(
       'Starting to write public key in file',
       GenerateOauthKeysCommand.name,
