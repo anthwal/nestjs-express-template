@@ -5,9 +5,11 @@ import {
   NestInterceptor,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 import { UserModel } from '../../../databases/models/user.model';
-import { randomUUID } from 'node:crypto';
+// @nest12-rollback: import { randomUUID } from 'node:crypto';
+import { randomUUIDv7 } from 'node:crypto';
 
 @Injectable()
 export class ContextInterceptor implements NestInterceptor {
@@ -19,7 +21,8 @@ export class ContextInterceptor implements NestInterceptor {
       params: request.params,
       query: request.query,
       user: request.user ? (request.user as UserModel).id : null,
-      id: randomUUID(),
+      // @nest12-rollback: id: randomUUID(),
+      id: randomUUIDv7(),
     };
 
     return next.handle();

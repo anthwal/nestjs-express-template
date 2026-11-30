@@ -1,4 +1,7 @@
-import { GrantTypeImplementation } from '../grant-type-implementation';
+import {
+  GrantTypeImplementation,
+  GrantTypes,
+} from '../grant-type-implementation';
 import { ClientModel } from '../../../databases/models/oauth/client.model';
 import { UserModel } from '../../../databases/models/user.model';
 import {
@@ -27,11 +30,14 @@ export class AuthorizationCodeGrantType implements GrantTypeImplementation {
   public async validate(
     payload: Required<AccessTokenDto>,
   ): Promise<{ client: ClientModel; user: UserModel }> {
+    // @nest12-rollback: verifyWithClientId(code, client_id) — the secret was not checked
     const result = await this.challengeRepo.verifyWithClientId(
       payload.code as string,
       payload.client_id as string,
+      payload.client_secret as string,
     );
-    if (!result) {
+    // @nest12-rollback: if (!result) { (clients of other grant types were accepted)
+    if (!result || result.client.grant_type !== GrantTypes.AuthorizationCode) {
       const errors: ValidationError[] = [
         {
           property: 'credentials',

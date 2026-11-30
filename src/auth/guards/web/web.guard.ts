@@ -5,9 +5,11 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { from, Observable, of, throwError } from 'rxjs';
+// @nest12-rollback: import { from, Observable, of, throwError } from 'rxjs';
+import { from, Observable, throwError } from 'rxjs';
 import { Session } from 'express-session';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 import { AuthService } from '../../services/auth/auth.service';
 import { catchError, map } from 'rxjs/operators';
 import { notFoundPipe } from '../../../helpers/not-found-pipe';
@@ -59,10 +61,20 @@ export class WebGuard extends AuthGuard('local') {
     )
       .pipe(notFoundPipe())
       .pipe(
+        // getLoggedInUser resolves null for a missing user (UserRepoService.find)
+        map((user) => {
+          if (!user) {
+            throw new NotFoundException('Record not found');
+          }
+          return user;
+        }),
         catchError((err) => {
           if (err instanceof NotFoundException) {
             this.resetSession(request.session);
-            return of(false);
+            // @nest12-rollback: return of(false);
+            // Same as a logged-out session (and AccessTokenGuard): RedirectFromLoginFilter sends
+            // page requests to login and JSON requests get 401, instead of a bare 403.
+            return throwError(() => new UnauthorizedException());
           }
           return throwError(() => err);
         }),

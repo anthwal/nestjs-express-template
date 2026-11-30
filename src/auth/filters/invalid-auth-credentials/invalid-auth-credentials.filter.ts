@@ -5,7 +5,11 @@ import {
   Inject,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { Request, Response } from 'express';
+// @nest12-rollback: import { Request, Response } from 'express';
+import {
+  NodeRequest as Request,
+  NodeResponse as Response,
+} from '@nestjs/platform-node';
 import { VIEW_RENDER_ENGINE } from '../../../view-engine/constants';
 import Twig, { RenderOptions } from 'twig';
 import { ConfigService } from '@nestjs/config';

@@ -2,7 +2,9 @@ import { Injectable, Scope } from '@nestjs/common';
 import { RedirectRouteExecutorInterface } from '../../../interfaces/redirect-route-executor.interface';
 import { AuthorizationChallengeModel } from '../../../databases/models/oauth/authorization-challenge.model';
 import { AuthService } from '../../services/auth/auth.service';
-import { Request } from 'express';
+import type { AuthorizationDto } from '../../dtos/authorization.dto';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 
 @Injectable({ scope: Scope.TRANSIENT })
 export class AuthorizationRedirector implements RedirectRouteExecutorInterface {
@@ -17,9 +19,16 @@ export class AuthorizationRedirector implements RedirectRouteExecutorInterface {
     request: Request,
     response: AuthorizationChallengeModel,
   ): Promise<string> | string {
-    const url = new URL(request.body.token.redirect_url);
+    // AuthorizationLoginStrategy replaced body.token with the decrypted grant details
+    const { token } = request.body as { token: AuthorizationDto };
+    const url = new URL(token.redirect_url);
     url.searchParams.append('code', response.id);
-    url.searchParams.append('state', request.query.state?.toString() || '');
+    // @nest12-rollback: url.searchParams.append('state', String(request.query.state ?? ''));
+    // (the login POST has no query: state was always empty)
+    // RFC 6749 §4.1.2: return the client's state exactly, when it sent one
+    if (token.state) {
+      url.searchParams.append('state', token.state);
+    }
 
     return url.toString();
   }

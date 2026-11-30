@@ -15,11 +15,11 @@ import { BaseModel } from '../base.model';
 @Table({ tableName: 'oauth_access_tokens' })
 export class AccessTokenModel extends BaseModel<AccessTokenModel> {
   @PrimaryKey
-  @Column({ type: DataType.STRING })
+  @Column({ type: DataType.STRING(100) })
   declare public id: string;
 
   @ForeignKey(() => ClientModel)
-  @Column({ type: DataType.STRING })
+  @Column({ type: DataType.UUID })
   declare public client_id: string;
 
   @ForeignKey(() => UserModel)

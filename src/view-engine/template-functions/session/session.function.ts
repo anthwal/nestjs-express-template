@@ -2,7 +2,8 @@ import { ExtendFunction } from '../extend-function';
 import { Injectable, Scope } from '@nestjs/common';
 import { TemplateRegister } from '../template-function-registration';
 import { CLS_REQ, ClsService } from 'nestjs-cls';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 
 @TemplateRegister()
 @Injectable({ scope: Scope.TRANSIENT })
@@ -14,7 +15,7 @@ export class SessionFunction implements ExtendFunction {
 
   handler<T = unknown>(): T;
   handler<T = unknown>(sessionKey: string, defaultValue: unknown): T;
-  handler<T = unknown>(sessionKey?: string, defaultValue = undefined): T {
+  handler<T = unknown>(sessionKey?: string, defaultValue?: unknown): T {
     const request = this.clsService.get<Request>(CLS_REQ);
     if (!sessionKey) {
       return request.session as never;

@@ -48,7 +48,9 @@ describe('DatabaseConfigService', () => {
   it('should return correct config value and setup logger', (done) => {
     const getSpy = jest
       .spyOn(configService, 'get')
-      .mockReturnValue({ logging: true } as any);
+      .mockReturnValue({ logging: true } as unknown as ReturnType<
+        typeof configService.get
+      >);
     const result = service.createSequelizeOptions() as SequelizeModuleOptions;
     expect(typeof result.logging).toEqual('function');
 
@@ -58,6 +60,6 @@ describe('DatabaseConfigService', () => {
 
   it('should trigger log action', () => {
     const loggerFun = service.logger();
-    loggerFun('sql', 100);
+    expect(() => loggerFun('sql', 100)).not.toThrow();
   });
 });

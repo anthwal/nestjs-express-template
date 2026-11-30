@@ -14,17 +14,17 @@ describe('RefreshTokenRepoService', () => {
   let service: RefreshTokenRepoService;
 
   const model: typeof RefreshTokenModel = {
-    findByPk: (value) => value,
-    build: (value) => value,
+    findByPk: (value: unknown) => value,
+    build: (value: unknown) => value,
   } as any;
   const accessTokenRepo: AccessTokenRepoService = {
-    create: (value) => value,
+    create: (value: unknown) => value,
   } as any;
   const jwtService: JwtService = {
-    signAsync: (value) => value,
+    signAsync: (value: unknown) => value,
   } as any;
   const randomByteGenerate: RandomByteGeneratorService = {
-    generateRandomByte: (value) => value,
+    generateRandomByte: (value: unknown) => value,
   } as any;
 
   beforeEach(async () => {
@@ -76,7 +76,7 @@ describe('RefreshTokenRepoService', () => {
     const findSpy = jest
       .spyOn(model, 'findByPk')
       .mockReturnValue(Promise.resolve(token));
-    const transaction = null;
+    const transaction = undefined;
     expect(await service.findOrFail('test', transaction)).toEqual(token);
     expect(findSpy).toHaveBeenCalledWith('test', {
       transaction,
@@ -87,8 +87,8 @@ describe('RefreshTokenRepoService', () => {
   it('should create new refresh token', async () => {
     const refreshToken: RefreshTokenModel = {
       id: 'test',
-      set: (value) => value,
-      save: (value) => value,
+      set: (value: unknown) => value,
+      save: (value: unknown) => value,
     } as any;
 
     const buildSpy = jest.spyOn(model, 'build').mockReturnValue(refreshToken);
@@ -107,7 +107,7 @@ describe('RefreshTokenRepoService', () => {
 
     const accessToken: AccessTokenModel = { id: 'test' } as any;
     const expiresAt = new Date();
-    const transaction = null;
+    const transaction = undefined;
 
     expect(await service.create(accessToken, expiresAt, transaction)).toEqual(
       refreshToken,
@@ -124,17 +124,19 @@ describe('RefreshTokenRepoService', () => {
 
   it('should consume refresh token and generate new access and refresh token', async () => {
     const refreshToken: RefreshTokenModel = {
-      id: 1,
-      $get: (value) => value,
+      id: 'refresh-token-id',
+      $get: (value: unknown) => value,
     } as any;
 
     const currentAccessToken: AccessTokenModel = {
       id: 'current',
-      $get: (value) => value,
-      destroy: (value) => value,
+      $get: (value: unknown) => value,
+      destroy: (value: unknown) => value,
     } as any;
 
-    const mappedUser: UserModel = { id: 1 } as any;
+    const mappedUser: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+    } as any;
 
     const currentRefreshTokenGetSpy = jest
       .spyOn(refreshToken, '$get')
@@ -153,7 +155,7 @@ describe('RefreshTokenRepoService', () => {
           return Promise.resolve(client);
         }
 
-        Promise.reject(new Error(`incorrect type injected: ${type}`));
+        return Promise.reject(new Error(`incorrect type injected: ${type}`));
       });
 
     const currentAccessTokenDestroySpy = jest
@@ -174,7 +176,7 @@ describe('RefreshTokenRepoService', () => {
       .spyOn(service, 'create')
       .mockReturnValue(Promise.resolve(newRefreshToken));
 
-    const transaction = null;
+    const transaction = undefined;
 
     expect(
       await service.consumeToken(refreshToken, null, null, transaction),
@@ -210,17 +212,19 @@ describe('RefreshTokenRepoService', () => {
 
   it('should consume refresh token and generate new access and refresh token with default dates', async () => {
     const refreshToken: RefreshTokenModel = {
-      id: 1,
-      $get: (value) => value,
+      id: 'refresh-token-id',
+      $get: (value: unknown) => value,
     } as any;
 
     const currentAccessToken: AccessTokenModel = {
       id: 'current',
-      $get: (value) => value,
-      destroy: (value) => value,
+      $get: (value: unknown) => value,
+      destroy: (value: unknown) => value,
     } as any;
 
-    const mappedUser: UserModel = { id: 1 } as any;
+    const mappedUser: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+    } as any;
 
     const currentRefreshTokenGetSpy = jest
       .spyOn(refreshToken, '$get')
@@ -239,7 +243,7 @@ describe('RefreshTokenRepoService', () => {
           return Promise.resolve(client);
         }
 
-        Promise.reject(new Error(`incorrect type injected: ${type}`));
+        return Promise.reject(new Error(`incorrect type injected: ${type}`));
       });
 
     const currentAccessTokenDestroySpy = jest
@@ -298,7 +302,7 @@ describe('RefreshTokenRepoService', () => {
       .spyOn(model, 'findByPk')
       .mockReturnValue(Promise.resolve(refreshToken));
 
-    const transaction = null;
+    const transaction = undefined;
     expect(await service.find(refreshToken.id, transaction)).toEqual(
       refreshToken,
     );
@@ -310,7 +314,7 @@ describe('RefreshTokenRepoService', () => {
       .spyOn(model, 'findByPk')
       .mockReturnValue(Promise.resolve(null));
 
-    const transaction = null;
+    const transaction = undefined;
     expect(await service.find('test', transaction)).toEqual(null);
     expect(findSpy).toHaveBeenCalledWith('test', { transaction });
   });
@@ -318,8 +322,8 @@ describe('RefreshTokenRepoService', () => {
   it('should create new refresh token with default date', async () => {
     const refreshToken: RefreshTokenModel = {
       id: 'test',
-      set: (value) => value,
-      save: (value) => value,
+      set: (value: unknown) => value,
+      save: (value: unknown) => value,
     } as any;
 
     const buildSpy = jest.spyOn(model, 'build').mockReturnValue(refreshToken);

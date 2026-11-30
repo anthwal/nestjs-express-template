@@ -8,7 +8,8 @@ import { Strategy } from 'passport-custom';
 import { UserModel } from '../../../databases/models/user.model';
 import { HashEncryptService } from '../../services/hash-encrypt/hash-encrypt.service';
 import { AuthorizationDto } from '../../dtos/authorization.dto';
-import type { Request } from 'express';
+// @nest12-rollback: import type { Request } from 'express';
+import type { NodeRequest as Request } from '@nestjs/platform-node';
 import { LoginDto } from '../../dtos/login.dto';
 import { plainToInstance } from 'class-transformer';
 import { validateOrReject } from 'class-validator';
@@ -39,7 +40,9 @@ export class AuthorizationLoginStrategy extends PassportStrategy(
     request: Request,
   ): Promise<{ user: UserModel; authorization: AuthorizationDto }> {
     request.body = request.body || {};
-    request.body.token = await this.decryptToken(request.body);
+    request.body.token = await this.decryptToken(
+      request.body as { token?: unknown },
+    );
     const loginCredentials = await this.validateContent(request.body);
     const user = await this.findUserForCredentials(loginCredentials);
 
@@ -73,9 +76,9 @@ export class AuthorizationLoginStrategy extends PassportStrategy(
     messageBefore:
       'Oauth2: Attempting to decrypt token information attached to login attempt',
   })
-  public async decryptToken(
-    body: any,
-  ): Promise<NonNullable<unknown> & Partial<AuthorizationDto>> {
+  public async decryptToken(body: {
+    token?: unknown;
+  }): Promise<NonNullable<unknown> & Partial<AuthorizationDto>> {
     if (typeof body.token !== 'string') {
       return {};
     }

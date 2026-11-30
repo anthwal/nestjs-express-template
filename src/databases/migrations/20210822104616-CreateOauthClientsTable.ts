@@ -16,7 +16,9 @@ export default {
         type: DataType.UUID,
         primaryKey: true,
         allowNull: false,
-        defaultValue: DataType.UUIDV4(),
+        // @nest12-rollback: defaultValue: DataType.UUIDV4(),
+        // uuidv7() needs PostgreSQL 18+
+        defaultValue: Sequelize.Sequelize.literal('uuidv7()'),
       },
       name: {
         type: DataType.STRING,

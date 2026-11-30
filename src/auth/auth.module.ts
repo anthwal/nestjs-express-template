@@ -15,6 +15,7 @@ import { AuthorizationRedirector } from './redirectors/authorization/authorizati
 import { AuthorizationChallengeRepoService } from './services/authorization-challenge-repo/authorization-challenge-repo.service';
 import { ImplicitPasswordGrantType } from './grant-types/implicit-password/implicit-password.grant-type';
 import { ClientIdExistsValidator } from './validators/client-id-exists/client-id-exists.validator';
+import { AllowedRedirectUrlValidator } from './validators/allowed-redirect-url/allowed-redirect-url.validator';
 import { ProofKeyExchangeGrantType } from './grant-types/proof-key-exchage/proof-key-exchange.grant-type';
 import { AuthorizationCodeGrantType } from './grant-types/authorization-code/authorization-code.grant-type';
 import { AuthorizationController } from './controllers/authorization/authorization.controller';
@@ -47,6 +48,7 @@ import { SessionManagerModule } from '../session-manager/session-manager.module'
     AuthorizationChallengeRepoService,
     ImplicitPasswordGrantType,
     ClientIdExistsValidator,
+    AllowedRedirectUrlValidator,
     ProofKeyExchangeGrantType,
     AuthorizationCodeGrantType,
     PasswordRedirector,

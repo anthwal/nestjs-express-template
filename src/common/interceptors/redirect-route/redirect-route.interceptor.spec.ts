@@ -1,11 +1,14 @@
 import { RedirectRouteInterceptor } from './redirect-route.interceptor';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ExecutionContext, Injectable, Scope } from '@nestjs/common';
-import { HttpArgumentsHost } from '@nestjs/common/interfaces';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 import { Reflector } from '@nestjs/core';
 import { RedirectRouteExecutorInterface } from '../../../interfaces/redirect-route-executor.interface';
 import { RedirectGenerator } from '../../decorators/redirect-generator.decorator';
 import { firstValueFrom, of } from 'rxjs';
+
+// Not exported from @nestjs/common's public API (only from /internal)
+type HttpArgumentsHost = ReturnType<ExecutionContext['switchToHttp']>;
 
 @Injectable({ scope: Scope.TRANSIENT })
 class SampleRedirect implements RedirectRouteExecutorInterface {
@@ -134,7 +137,11 @@ describe('RedirectRouteInterceptor', () => {
   });
 
   it('should resolve promise when session is saved', async () => {
-    const request = { session: { save: (value) => value } };
+    const request = {
+      session: {
+        save: (callback: (err?: unknown) => void): void => void callback,
+      },
+    };
 
     const saveSpy = jest
       .spyOn(request.session, 'save')
@@ -142,12 +149,18 @@ describe('RedirectRouteInterceptor', () => {
         callback();
       });
 
-    expect(await interceptor.saveSession(request as any)).toEqual(true);
+    expect(
+      await interceptor.saveSession(request as unknown as Request),
+    ).toEqual(true);
     expect(saveSpy).toHaveBeenCalled();
   });
 
   it('should reject promise with session save error', async () => {
-    const request = { session: { save: (value) => value } };
+    const request = {
+      session: {
+        save: (callback: (err?: unknown) => void): void => void callback,
+      },
+    };
 
     const saveSpy = jest
       .spyOn(request.session, 'save')
@@ -157,7 +170,7 @@ describe('RedirectRouteInterceptor', () => {
 
     let errorThrown = false;
     try {
-      await interceptor.saveSession(request as any);
+      await interceptor.saveSession(request as unknown as Request);
     } catch (err) {
       if (err === 'error') {
         errorThrown = true;

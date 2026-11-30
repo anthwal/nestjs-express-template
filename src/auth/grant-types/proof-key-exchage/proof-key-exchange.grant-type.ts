@@ -1,4 +1,7 @@
-import { GrantTypeImplementation } from '../grant-type-implementation';
+import {
+  GrantTypeImplementation,
+  GrantTypes,
+} from '../grant-type-implementation';
 import {
   Injectable,
   Scope,
@@ -30,7 +33,8 @@ export class ProofKeyExchangeGrantType implements GrantTypeImplementation {
       payload.code_verifier as string,
     );
 
-    if (!result) {
+    // @nest12-rollback: if (!result) { (clients of other grant types were accepted)
+    if (!result || result.client.grant_type !== GrantTypes.PKCE) {
       const errors: ValidationError[] = [
         {
           property: 'code_verifier',

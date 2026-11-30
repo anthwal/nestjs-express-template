@@ -1,6 +1,10 @@
 import { AccessTokenGuard } from './access-token.guard';
 import { AuthService } from '../../services/auth/auth.service';
-import { NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  ExecutionContext,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { UserModel } from '../../../databases/models/user.model';
 import { firstValueFrom } from 'rxjs';
 
@@ -8,9 +12,9 @@ const AcceptApplicationJson = 'application/json';
 describe('AccessTokenGuard', () => {
   let guard: AccessTokenGuard;
 
-  const authService: AuthService = {
-    findUserByToken: (value) => value,
-  } as any;
+  const authService = {
+    findUserByToken: (token: string) => Promise.resolve(token),
+  } as unknown as AuthService;
 
   beforeEach(() => {
     guard = new AccessTokenGuard(authService);
@@ -92,15 +96,19 @@ describe('AccessTokenGuard', () => {
     const getBearerSpy = jest
       .spyOn(guard, 'getBearerToken')
       .mockReturnValue('test');
-    const user: UserModel = { id: 1 } as any;
+    const user: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+    } as any;
 
     const findTokenSpy = jest
       .spyOn(authService, 'findUserByToken')
       .mockReturnValue(Promise.resolve(user));
 
-    expect(await firstValueFrom(guard.canActivate(context as any))).toEqual(
-      true,
-    );
+    expect(
+      await firstValueFrom(
+        guard.canActivate(context as unknown as ExecutionContext),
+      ),
+    ).toEqual(true);
     expect(getBearerSpy).toHaveBeenCalledWith(request.headers);
     expect(findTokenSpy).toHaveBeenCalledWith('test');
     expect(request.user).toEqual(user);
@@ -123,7 +131,9 @@ describe('AccessTokenGuard', () => {
     let errorThrown = false;
 
     try {
-      await firstValueFrom(guard.canActivate(context as any));
+      await firstValueFrom(
+        guard.canActivate(context as unknown as ExecutionContext),
+      );
     } catch (err) {
       if (err instanceof UnauthorizedException) {
         errorThrown = true;

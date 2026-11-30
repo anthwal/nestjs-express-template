@@ -5,23 +5,26 @@ import {
   NestInterceptor,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 import { SESSION_VALIDATION_INPUTS } from '../../constants';
 import { map } from 'rxjs/operators';
+import { FlashService } from '../../services/flash/flash.service';
 
 @Injectable()
 export class OldInputsInterceptor implements NestInterceptor {
+  constructor(private readonly flash: FlashService) {}
+
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const request = context.switchToHttp().getRequest<Request>();
-    const flashMessage = request.flash(SESSION_VALIDATION_INPUTS);
+    // @nest12-rollback: const flashMessage = request.flash(SESSION_VALIDATION_INPUTS);
+    const flashMessage = this.flash.pull(request, SESSION_VALIDATION_INPUTS);
     let oldInputs: string | undefined | { [key: string]: any } = {};
 
     if (flashMessage.length > 0) {
       oldInputs = flashMessage[0];
       oldInputs = JSON.parse(oldInputs) as
-        | string
-        | undefined
-        | { [key: string]: any };
+        string | undefined | { [key: string]: any };
       if (typeof oldInputs !== 'object') {
         oldInputs = {};
       }
@@ -31,10 +34,7 @@ export class OldInputsInterceptor implements NestInterceptor {
       map(
         (
           templateContext:
-            | { [key: string]: unknown }
-            | undefined
-            | null
-            | string,
+            { [key: string]: unknown } | undefined | null | string,
         ) => {
           if (typeof templateContext === 'object' && templateContext !== null) {
             templateContext._oldInputs = oldInputs;

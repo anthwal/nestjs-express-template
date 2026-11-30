@@ -1,5 +1,6 @@
 import { RefreshAccessTokenGuard } from './refresh-access-token.guard';
 import {
+  ExecutionContext,
   UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -7,6 +8,9 @@ import { AuthGuard } from '@nestjs/passport';
 
 describe('RefreshAccessTokenGuard', () => {
   let guard: RefreshAccessTokenGuard;
+  // The guard only passes the context through to Passport
+  const noContext = false as unknown as ExecutionContext;
+  const someContext = true as unknown as ExecutionContext;
 
   beforeEach(() => {
     guard = new RefreshAccessTokenGuard();
@@ -20,7 +24,7 @@ describe('RefreshAccessTokenGuard', () => {
     let errorThrown = false;
 
     try {
-      guard.handleRequest(new UnauthorizedException(), true, false, false);
+      guard.handleRequest(new UnauthorizedException(), true, false, noContext);
     } catch (err) {
       if (err instanceof UnprocessableEntityException) {
         errorThrown = true;
@@ -34,7 +38,7 @@ describe('RefreshAccessTokenGuard', () => {
     let errorThrown = false;
     const error = new UnprocessableEntityException();
     try {
-      guard.handleRequest(error, true, false, false);
+      guard.handleRequest(error, true, false, noContext);
     } catch (err) {
       if (err instanceof UnprocessableEntityException && err === error) {
         errorThrown = true;
@@ -49,7 +53,9 @@ describe('RefreshAccessTokenGuard', () => {
       .spyOn(AuthGuard('refreshToken').prototype, 'handleRequest')
       .mockReturnValueOnce(true);
 
-    expect(guard.handleRequest(false, true, true, true, true)).toEqual(true);
+    expect(guard.handleRequest(false, true, true, someContext, true)).toEqual(
+      true,
+    );
     expect(superHandleSpy).toHaveBeenCalledWith(false, true, true, true, true);
   });
 });

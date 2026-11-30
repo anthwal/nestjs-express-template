@@ -1,5 +1,6 @@
 import { LoginAccessTokenGuard } from './login-access-token.guard';
 import {
+  ExecutionContext,
   UnauthorizedException,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -7,6 +8,7 @@ import { AuthGuard } from '@nestjs/passport';
 
 describe('LoginAccessTokenGuard', () => {
   let guard: LoginAccessTokenGuard;
+  const context = {} as ExecutionContext;
 
   beforeEach(() => {
     guard = new LoginAccessTokenGuard();
@@ -20,7 +22,7 @@ describe('LoginAccessTokenGuard', () => {
     let errorThrown = false;
 
     try {
-      guard.handleRequest(new UnauthorizedException(), true, false, false);
+      guard.handleRequest(new UnauthorizedException(), true, false, context);
     } catch (err) {
       if (err instanceof UnprocessableEntityException) {
         errorThrown = true;
@@ -34,7 +36,7 @@ describe('LoginAccessTokenGuard', () => {
     let errorThrown = false;
     const error = new UnprocessableEntityException();
     try {
-      guard.handleRequest(error, true, false, false);
+      guard.handleRequest(error, true, false, context);
     } catch (err) {
       if (err instanceof UnprocessableEntityException && err === error) {
         errorThrown = true;
@@ -49,7 +51,13 @@ describe('LoginAccessTokenGuard', () => {
       .spyOn(AuthGuard('accessToken').prototype, 'handleRequest')
       .mockReturnValueOnce(true);
 
-    expect(guard.handleRequest(false, true, true, true, true)).toEqual(true);
-    expect(superHandleSpy).toHaveBeenCalledWith(false, true, true, true, true);
+    expect(guard.handleRequest(false, true, true, context, true)).toEqual(true);
+    expect(superHandleSpy).toHaveBeenCalledWith(
+      false,
+      true,
+      true,
+      context,
+      true,
+    );
   });
 });

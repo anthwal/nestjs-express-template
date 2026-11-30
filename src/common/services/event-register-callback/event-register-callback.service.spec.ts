@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { EventRegisterCallbackService } from './event-register-callback.service';
+import type { Transaction } from 'sequelize';
 
 describe('EventRegisterCallbackService', () => {
   let service: EventRegisterCallbackService;
@@ -21,29 +22,30 @@ describe('EventRegisterCallbackService', () => {
   it('should execute transaction callback if transaction if provided', async () => {
     let callbackCalled = false;
     let afterCommitCalled = false;
-    const callback = () => (callbackCalled = true) as any;
+    const callback = async () => {
+      callbackCalled = true;
+    };
 
     const transaction = {
-      afterCommit: (handler) => {
+      afterCommit: (handler: () => Promise<void>) => {
         afterCommitCalled = true;
-        handler();
+        void handler();
       },
-    } as any;
+    } as unknown as Transaction;
     expect(
-      await service.registerEventCallBacks(callback, transaction)(),
-    ).toBeFalsy();
+      service.registerEventCallBacks(callback, transaction),
+    ).toBeUndefined();
     expect(afterCommitCalled).toEqual(true);
     expect(callbackCalled).toEqual(true);
   });
 
   it('should execute transaction callback if transaction if provided', async () => {
     let callbackCalled = false;
-    const callback: any = () => {
+    const callback = async () => {
       callbackCalled = true;
-      return true;
     };
 
-    expect(await service.registerEventCallBacks(callback)()).toEqual(true);
+    expect(service.registerEventCallBacks(callback)).toBeUndefined();
     expect(callbackCalled).toEqual(true);
   });
 });

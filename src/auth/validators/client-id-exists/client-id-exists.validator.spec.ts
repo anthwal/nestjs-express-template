@@ -2,13 +2,19 @@ import { ClientIdExistsValidator } from './client-id-exists.validator';
 import { ClientRepoService } from '../../services/oauth/client-repo/client-repo.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { GrantTypes } from '../../grant-types/grant-type-implementation';
+import { ValidationArguments } from 'class-validator';
+import { ClientModel } from '../../../databases/models/oauth/client.model';
+
+/** The validation arguments class-validator passes; only `object` is read */
+const validationArguments = (object: object) =>
+  ({ object }) as unknown as ValidationArguments;
 
 describe('ClientIdExistsValidator', () => {
   let service: ClientIdExistsValidator;
 
-  const clientRepo: ClientRepoService = {
-    find: (value: any) => Promise.resolve(value),
-  } as any;
+  const clientRepo = {
+    find: (value: string) => Promise.resolve(value),
+  } as unknown as ClientRepoService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -31,7 +37,7 @@ describe('ClientIdExistsValidator', () => {
   });
 
   it('should return correct validation message', () =>
-    expect(service.message()).toEqual('The client id is not valid'));
+    expect(service.defaultMessage()).toEqual('The client id is not valid'));
 
   const emptyValues = [
     { value: null, type: 'null' },
@@ -42,57 +48,68 @@ describe('ClientIdExistsValidator', () => {
   test.each(emptyValues)(
     'should return true for $type value',
     async ({ value }) =>
-      expect(await service.check(value, {} as any)).toEqual(true),
+      expect(await service.validate(value, validationArguments({}))).toEqual(
+        true,
+      ),
   );
 
   test.each([
-    { value: ['123', { object: { grant_type: '' } }], type: 'empty' },
-    { value: ['123', { object: { grant_type: null } }], type: 'null' },
+    { value: ['123', { grant_type: '' }], type: 'empty' },
+    { value: ['123', { grant_type: null }], type: 'null' },
 
     {
-      value: ['123', { object: { grant_type: undefined } }],
+      value: ['123', { grant_type: undefined }],
       type: 'undefined',
     },
-  ])('should return true if grant type value is $type', async ({ value }) => {
-    const [value1, value2] = value;
-    expect(await service.check(value1 as any, value2 as any)).toEqual(true);
-  });
+  ] as { value: [string, object]; type: string }[])(
+    'should return true if grant type value is $type',
+    async ({ value }) => {
+      const [clientId, object] = value;
+      expect(
+        await service.validate(clientId, validationArguments(object)),
+      ).toEqual(true);
+    },
+  );
 
   test.each([
     {
-      value: [null, { object: { grant_type: GrantTypes.AuthorizationCode } }],
+      value: [null, { grant_type: GrantTypes.AuthorizationCode }],
       type: 'result is null',
     },
     {
       value: [
         { is_revoked: false, grant_type: GrantTypes.PKCE },
-        { object: { grant_type: GrantTypes.AuthorizationCode } },
+        { grant_type: GrantTypes.AuthorizationCode },
       ],
       type: 'result exists but with grant type mismatch',
     },
     {
       value: [
         { is_revoked: true, grant_type: GrantTypes.AuthorizationCode },
-        { object: { grant_type: GrantTypes.AuthorizationCode } },
+        { grant_type: GrantTypes.AuthorizationCode },
       ],
       type: 'result exists but is revoked',
     },
     {
       value: [
         { is_revoked: true, grant_type: GrantTypes.PKCE },
-        { object: { grant_type: GrantTypes.AuthorizationCode } },
+        { grant_type: GrantTypes.AuthorizationCode },
       ],
       type: 'result exists but is revoked and grant type mismatch',
     },
-  ])(
+  ] as { value: [object | null, object]; type: string }[])(
     `should return false for failed conditions when $type`,
     async ({ value }) => {
-      const [findResult, grantType] = value;
+      const [findResult, object] = value;
       const findSpy = jest
         .spyOn(clientRepo, 'find')
-        .mockReturnValue(Promise.resolve(findResult as any));
+        .mockReturnValue(
+          Promise.resolve(findResult as unknown as ClientModel | null),
+        );
 
-      expect(await service.check('123', grantType as any)).toEqual(false);
+      expect(
+        await service.validate('123', validationArguments(object)),
+      ).toEqual(false);
       expect(findSpy).toHaveBeenCalledWith('123');
     },
   );
@@ -102,13 +119,14 @@ describe('ClientIdExistsValidator', () => {
       Promise.resolve({
         grant_type: GrantTypes.AuthorizationCode,
         is_revoked: false,
-      } as any),
+      } as unknown as ClientModel),
     );
 
     expect(
-      await service.check('123', {
-        object: { grant_type: GrantTypes.AuthorizationCode },
-      } as any),
+      await service.validate(
+        '123',
+        validationArguments({ grant_type: GrantTypes.AuthorizationCode }),
+      ),
     ).toEqual(true);
 
     expect(findSpy).toHaveBeenCalledWith('123');

@@ -7,21 +7,24 @@ import { RandomByteGeneratorService } from '../../../../common/services/random-b
 import { UserModel } from '../../../../databases/models/user.model';
 import { ClientModel } from '../../../../databases/models/oauth/client.model';
 import { Buffer } from 'buffer';
+import { Transaction } from 'sequelize';
 
 describe('AccessTokenRepoService', () => {
   let service: AccessTokenRepoService;
 
-  const model: typeof AccessTokenModel = {
-    findByPk: (value) => value,
-    build: (value) => value,
-    findOne: (value) => value,
-  } as any;
-  const jwtService: JwtService = {
-    signAsync: (value) => value,
-  } as any;
-  const randomByteGenerate: RandomByteGeneratorService = {
-    generateRandomByte: (value) => value,
-  } as any;
+  const model = {
+    findByPk: jest.fn(),
+    build: jest.fn(),
+    findOne: jest.fn(),
+  } as unknown as typeof AccessTokenModel;
+  const jwtService = {
+    signAsync: jest.fn(),
+  } as unknown as JwtService;
+  const randomByteGenerate = {
+    generateRandomByte: jest.fn(),
+  } as unknown as RandomByteGeneratorService;
+  /** Stands in for a real transaction: the service only passes it on */
+  const transactionStub = { id: 'transaction' } as unknown as Transaction;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -54,7 +57,7 @@ describe('AccessTokenRepoService', () => {
     const findSpy = jest
       .spyOn(model, 'findByPk')
       .mockReturnValue(Promise.resolve(token));
-    const transaction = null;
+    const transaction = transactionStub;
     expect(await service.findOrFail('test', transaction)).toEqual(token);
     expect(findSpy).toHaveBeenCalledWith('test', {
       transaction,
@@ -79,18 +82,18 @@ describe('AccessTokenRepoService', () => {
   it('should create new access token with user', async () => {
     const accessToken: AccessTokenModel = {
       id: 'test',
-      save: (value) => value,
-      set: (value) => value,
+      save: jest.fn(),
+      set: jest.fn(),
     } as any;
 
     const buildSpy = jest.spyOn(model, 'build').mockReturnValue(accessToken);
 
-    const user: UserModel = { id: 1 } as any;
+    const user: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+    } as any;
     const client: ClientModel = { id: 'test' } as any;
 
-    const setpy = jest
-      .spyOn(accessToken, 'set')
-      .mockReturnValue(accessToken);
+    const setpy = jest.spyOn(accessToken, 'set').mockReturnValue(accessToken);
     const saveSpy = jest
       .spyOn(accessToken, 'save')
       .mockReturnValue(Promise.resolve(accessToken));
@@ -101,7 +104,7 @@ describe('AccessTokenRepoService', () => {
       .mockReturnValue(Buffer.from(sample));
 
     const expiresAt = new Date();
-    const transaction = null;
+    const transaction = transactionStub;
 
     expect(await service.create(client, user, expiresAt, transaction)).toEqual(
       accessToken,
@@ -122,18 +125,18 @@ describe('AccessTokenRepoService', () => {
   it('should create new access token with user with default expire at value', async () => {
     const accessToken: AccessTokenModel = {
       id: 'test',
-      save: (value) => value,
-      set: (value) => value,
+      save: jest.fn(),
+      set: jest.fn(),
     } as any;
 
     const buildSpy = jest.spyOn(model, 'build').mockReturnValue(accessToken);
 
-    const user: UserModel = { id: 1 } as any;
+    const user: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+    } as any;
     const client: ClientModel = { id: 'test' } as any;
 
-    const setpy = jest
-      .spyOn(accessToken, 'set')
-      .mockReturnValue(accessToken);
+    const setpy = jest.spyOn(accessToken, 'set').mockReturnValue(accessToken);
     const saveSpy = jest
       .spyOn(accessToken, 'save')
       .mockReturnValue(Promise.resolve(accessToken));
@@ -163,8 +166,8 @@ describe('AccessTokenRepoService', () => {
   it('should create new access token with user null', async () => {
     const accessToken: AccessTokenModel = {
       id: 'test',
-      save: (value) => value,
-      set: (value) => value,
+      save: jest.fn(),
+      set: jest.fn(),
     } as any;
 
     const buildSpy = jest.spyOn(model, 'build').mockReturnValue(accessToken);
@@ -172,9 +175,7 @@ describe('AccessTokenRepoService', () => {
     const user = null;
     const client: ClientModel = { id: 'test' } as any;
 
-    const setpy = jest
-      .spyOn(accessToken, 'set')
-      .mockReturnValue(accessToken);
+    const setpy = jest.spyOn(accessToken, 'set').mockReturnValue(accessToken);
     const saveSpy = jest
       .spyOn(accessToken, 'save')
       .mockReturnValue(Promise.resolve(accessToken));
@@ -185,7 +186,7 @@ describe('AccessTokenRepoService', () => {
       .mockReturnValue(Buffer.from(sample));
 
     const expiresAt = new Date();
-    const transaction = null;
+    const transaction = transactionStub;
 
     expect(await service.create(client, user, expiresAt, transaction)).toEqual(
       accessToken,
@@ -208,15 +209,15 @@ describe('AccessTokenRepoService', () => {
     const findSpy = jest
       .spyOn(model, 'findOne')
       .mockReturnValue(Promise.resolve(token));
-    expect(await service.findForActiveState(token.id, null)).toEqual(token);
+    expect(await service.findForActiveState(token.id)).toEqual(token);
     expect(findSpy).toHaveBeenCalled();
   });
 
   it('should return null when active token not found', async () => {
     const findSpy = jest
       .spyOn(model, 'findOne')
-      .mockReturnValue(Promise.resolve(undefined));
-    expect(await service.findForActiveState('test', null)).toEqual(null);
+      .mockReturnValue(Promise.resolve(null));
+    expect(await service.findForActiveState('test')).toEqual(null);
     expect(findSpy).toHaveBeenCalled();
   });
 });

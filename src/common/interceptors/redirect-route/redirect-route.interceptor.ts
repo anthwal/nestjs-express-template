@@ -5,7 +5,11 @@ import {
   NestInterceptor,
 } from '@nestjs/common';
 import { from, Observable, of, switchMap } from 'rxjs';
-import { Request, Response } from 'express';
+// @nest12-rollback: import { Request, Response } from 'express';
+import {
+  NodeRequest as Request,
+  NodeResponse as Response,
+} from '@nestjs/platform-node';
 import { ModuleRef, Reflector } from '@nestjs/core';
 import { RedirectRouteExecutorInterface } from '../../../interfaces/redirect-route-executor.interface';
 import { RedirectGenerator } from '../../decorators/redirect-generator.decorator';

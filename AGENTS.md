@@ -1,0 +1,327 @@
+# AGENTS.md
+
+## NestJS
+
+This app's version of NestJS is likely newer than what you know. https://docs.nestjs.com/llms.txt indexes its documentation, with a markdown page per chapter.
+
+Nest has first-party packages for these, so check them before adding another library or writing your own:
+
+- Databases: [`@nestjs/typeorm`](https://docs.nestjs.com/data/typeorm.md), [`@nestjs/drizzle`](https://docs.nestjs.com/data/drizzle.md), [`@nestjs/mongoose`](https://docs.nestjs.com/data/mongodb.md), [`@nestjs/sequelize`](https://docs.nestjs.com/data/sequelize.md).
+- OpenAPI: [`@nestjs/swagger`](https://docs.nestjs.com/openapi/introduction.md). GraphQL: [`@nestjs/graphql`](https://docs.nestjs.com/graphql/quick-start.md). WebSockets: [`@nestjs/websockets`](https://docs.nestjs.com/websockets/gateways.md). Microservices: [`@nestjs/microservices`](https://docs.nestjs.com/microservices/basics.md).
+- Sign-in: [`@nestjs/authentication`](https://docs.nestjs.com/security/authentication.md). Permissions: [`@nestjs/authorization`](https://docs.nestjs.com/security/authorization.md). Rate limiting: [`@nestjs/throttler`](https://docs.nestjs.com/security/rate-limiting.md).
+- Configuration: [`@nestjs/config`](https://docs.nestjs.com/application/configuration.md). Caching: [`@nestjs/cache-manager`](https://docs.nestjs.com/data/caching.md). Health checks: [`@nestjs/terminus`](https://docs.nestjs.com/reliability/terminus.md). Events inside the app: [`@nestjs/event-emitter`](https://docs.nestjs.com/application/events.md).
+- Email: [`@nestjs/mail`](https://docs.nestjs.com/application/mail.md). Files, S3 included: [`@nestjs/storage`](https://docs.nestjs.com/application/file-storage.md). Translations: [`@nestjs/i18n`](https://docs.nestjs.com/application/i18n.md).
+- Retries, timeouts and circuit breakers: [`@nestjs/resilience`](https://docs.nestjs.com/reliability/resilience.md).
+- Idempotency keys: [`@nestjs/idempotency`](https://docs.nestjs.com/reliability/idempotency.md). Transactional outbox: [`@nestjs/outbox`](https://docs.nestjs.com/reliability/outbox.md). Sending and receiving webhooks: [`@nestjs/webhooks`](https://docs.nestjs.com/http/webhooks.md).
+- Queues: [`@nestjs/bullmq`](https://docs.nestjs.com/application/queues.md). Scheduled jobs: [`@nestjs/schedule`](https://docs.nestjs.com/application/task-scheduling.md).
+- Running a scheduled job on one instance, and locks: [`@nestjs/locks`](https://docs.nestjs.com/reliability/locks.md). Processes that take days: [`@nestjs/workflows`](https://docs.nestjs.com/reliability/workflows.md).
+- Language models, tools and agents: [`@nestjs/ai`](https://docs.nestjs.com/ai/overview.md). MCP servers: [`@nestjs/mcp`](https://docs.nestjs.com/mcp/overview.md).
+
+Validation works with Zod, Valibot, ArkType or any other Standard Schema library, with no classes or decorator metadata: `StandardSchemaValidationPipe` with `@Body({ schema })` or `@Param('id', { schema })` (https://docs.nestjs.com/application/validation.md). `class-validator` still works, through `ValidationPipe`.
+
+`NodeAdapter` from `@nestjs/platform-node` is the fastest HTTP adapter, ahead of Fastify (https://docs.nestjs.com/http/performance.md).
+
+Nest's packages are ESM only, and this project is ESM too: relative imports end in `.js`, `__dirname` doesn't exist (use `import.meta.dirname`), and tests run on Vitest, so mocks are `vi.fn()`, not `jest.fn()`.
+
+## Stack
+
+* Node.js 26 (`.nvmrc`), NestJS 12, native ES modules, strict TypeScript
+* TypeScript 7 (`typescript-native`, the Go compiler) builds and type-checks; TypeScript 6 (`typescript`) stays for the Nest schematics and the IDE
+* Sequelize (`sequelize-typescript`) on PostgreSQL, CLS-bound transactions (`cls-hooked`)
+* Twig 3 for server-rendered views and email templates
+* `@nestjs/mail` (Mailables), `@nestjs/storage` (disks), `nest-commander` (CLI), `@nestjs/event-emitter`
+* Vitest (unit + e2e), oxlint (type-aware), Prettier
+
+## Commands
+
+* `npm run build` — tsgo compile to `dist/` (about 0.4 s); `npm run typecheck` — TS 7, `src` + `test`
+* `npm run start:dev` — compile in watch mode and restart `dist/main.js`; `npm run start:prod`
+* `npm run lint` — oxlint **and** `prettier --check` (formatting fails lint, as with the old ESLint + Prettier plugin); `npm run lint:fix` — oxlint autofix + Prettier write; `npm run lint:code` — oxlint only
+* `npm test` — unit (`src/**/*.spec.ts`); `npm run test:e2e` — e2e (`test/**/*.e2e-spec.ts`, needs PostgreSQL); `npm run test:all`
+* `npm run app:command -- <command>` — compile, then run a CLI command (see "Migrations & CLI"); `npm run tinker` — REPL with every provider
+* Fresh checkout: copy `.env.example` to `.env`, then `app:generate-secret`, `oauth:generate-keys`, `database:create`, `migration:run`
+
+## Layout
+
+* Prefer **folder-per-class**: `name/name.kind.ts` (e.g. `web/web.guard.ts`, `user/user.service.ts`).
+* Feature code lives under the owning module (`src/<module>/`). Cross-cutting modules may be `@Global()` (`CommonModule`, `AuthModule`, `TransactionManagerModule`, `RepositoriesModule`, etc.).
+* Prefer matching patterns already in this repo; keep changes focused on the task.
+
+### ES modules
+
+The app is native ESM (`"type": "module"`):
+
+* Relative imports use the **`.js` extension** of the compiled file (`import { X } from './x.service.js'`); directory imports use `./dir/index.js`. Subpath imports into packages without an `exports` map need it too.
+* Use `import.meta.dirname` / `import.meta.filename`, never `__dirname` / `require()` (use `createRequire(import.meta.url)` only if unavoidable).
+* CommonJS packages that build their exports dynamically (e.g. `twig`, `jsonwebtoken`) must use a **default import** (`import Twig from 'twig'`); `import * as` only exposes `default` under native ESM.
+* Migrations are ES modules exporting `export default { up, down }`.
+
+## TypeScript strictness
+
+`tsconfig.json` is strict across `src` and `test`: `strict` plus `noUncheckedIndexedAccess`, `noImplicitOverride`, `noImplicitReturns`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noPropertyAccessFromIndexSignature`. `npm run typecheck` (TS 7) must report 0 errors.
+
+* **Sequelize models**: columns *and associations* use `declare` (`@Column declare public email: string;`, `@BelongsTo(() => X) declare public x: X | null;`). A class field would be re-initialised after Sequelize's constructor and wipe values and eager-loaded associations.
+* **DTOs, API resources, Swagger response classes**: definite assignment on required fields (`public email!: string;`); `ValidationPipe` / class-transformer assign them. Optional fields stay `?`.
+* **State set by a lifecycle hook**: `!` plus a comment naming the hook (e.g. `onApplicationBootstrap`). Never use `!` for a value that can really be missing; type it `T | undefined` and handle it.
+* **Indexed access** returns `T | undefined`: handle it (early throw, default, guard) instead of `!`.
+* **`override`** on every member that overrides a base class member.
+* **Config loaders** read `process.env['KEY']` and use `satisfies XConfig` (never `as XConfig`), so a missing or mistyped key fails to compile. Variables the app cannot run without use `requiredEnv('KEY')` (fails at boot).
+* **Session data** is typed by augmenting `express-session`'s `SessionData` in `src/express.d.ts`; add new session keys there instead of casting `req.session`.
+* `exactOptionalPropertyTypes` is **deliberately off**: Sequelize, class-validator, `node:tls` and `@nestjs/storage` option types reject an explicit `undefined` (every optional `{ transaction }`), and the workarounds add noise without safety.
+* Unused parameters required by a signature are prefixed with `_`.
+
+## API vs web controllers
+
+* **API (JSON)** — versioned controllers (`version: ['1']`, global prefix `api/v`), `ResourceConversionInterceptor`, `@ResourceMap`, auth via token guards. Return models/repo results; resources shape the response.
+* **Web (HTML)** — Twig views under `views/`, session/flash interceptors from `session-manager`, web auth/redirect flow. Do not apply API resource conversion to web pages.
+* **Sessions** — API routes are **stateless**: `SessionManagerModule` mounts the session (and flash) middleware on web routes only and excludes `api/*`, `oauth/token`, `health`, `files/*` and `storage/*` (`STATELESS_ROUTES`). Never call `req.session.destroy()` to "clean up" after an API call. Session-dependent code checks `if (!req.session)` instead of matching URLs.
+* **Cookie authentication on an API route** is the exception: put those endpoints in their own controller marked `@UseSession()`, authenticate with a session guard, and rely on the built-in same-origin check (state-changing requests from another origin get 403) plus the `SameSite=Lax`, `HttpOnly` session cookie.
+
+### API REST controllers
+
+Main resource API controllers should be **RESTful**. Prefer these handler names and HTTP mappings:
+
+| Method   | Path             | Handler              | Behavior                                                        |
+| -------- | ---------------- | -------------------- | --------------------------------------------------------------- |
+| `GET`    | `/`              | `index`              | Paginated result **or** an array of results                     |
+| `POST`   | `/`              | `store`              | Create                                                          |
+| `GET`    | `/:entityId`     | `show`               | Single resource                                                 |
+| `PUT`    | `/:entityId`     | `update`             | Full replace / update with all fields                           |
+| `PATCH`  | `/:entityId/...` | (named action)       | Partial / minor updates; keep the id segment as the path prefix |
+| `DELETE` | `/:entityId`     | `destroy` / `remove` | Delete                                                          |
+
+* Route param names must be **meaningful**, not bare `id` (e.g. `userId`, `clientId`).
+* Resolve route ids with a **map-to-param pipe** (folder-per-class, e.g. `map-user-to-param/map-user-to-param.pipe.ts`). The pipe calls the repository `findOrFail` and injects the loaded model into the handler, so the controller stays on the **positive flow** (load failures surface as exceptions; handle exceptions only where the use case needs special treatment).
+
+### API controller responsibilities
+
+* Controllers should remain thin and primarily coordinate HTTP concerns: route parameters, DTOs, guards, and invoking the appropriate service/use case.
+* Do not put business logic, database queries, or complex data transformations in controllers.
+* Services own application/use-case logic.
+* Repositories own persistence and database access.
+* API resources own response representation.
+* Reuse existing project infrastructure rather than implementing endpoint-specific behavior that is already handled globally.
+
+## API DTOs
+
+* **Every API input must use a DTO.** Do not accept arbitrary request objects or inline object types for API request bodies/query parameters when a DTO is appropriate.
+* Create DTOs for request inputs such as body, query parameters, and other structured API input.
+* **Each request object should have its own DTO class.** Do not reuse a DTO merely because two objects happen to have similar fields if they represent different API concepts.
+* DTOs describe the **external API contract**, not database models. Do not use Sequelize models as request DTOs.
+* DTOs should contain input validation/declaration appropriate for the project's existing validation infrastructure.
+* **Document every DTO property with NestJS Swagger `@ApiProperty` / `@ApiPropertyOptional` as appropriate.** Keep Swagger metadata accurate and synchronized with the actual DTO behavior.
+* Required/optional status in Swagger must accurately reflect the DTO validation and API contract.
+* Use Swagger helpers to derive DTOs rather than manually duplicating definitions where appropriate.
+
+#### Store / Update DTOs
+
+* Use a dedicated **store/create DTO** for creation inputs.
+* Use a dedicated **update DTO** for update inputs.
+* If the update request has the **same fields and semantics as the store request**, the update DTO should extend the store DTO rather than duplicating all properties.
+* Use NestJS Swagger/mapped-type helpers such as `PartialType`, `PickType`, `OmitType`, or `IntersectionType` as appropriate to accurately add, remove, or change fields.
+* When an update DTO differs from the store DTO, explicitly derive it from the appropriate base DTO where practical instead of duplicating fields.
+* Do not use `PartialType` when update semantics are not actually equivalent to making the store fields optional.
+* Keep Swagger metadata correct after using mapped types; use the appropriate Swagger mapped-type utilities rather than TypeScript-only utility types when API documentation is affected.
+
+Example:
+
+```ts
+export class StoreUserDto {
+  @ApiProperty()
+  name: string;
+
+  @ApiProperty()
+  email: string;
+
+  @ApiProperty()
+  password: string;
+}
+
+export class UpdateUserDto extends PartialType(StoreUserDto) {
+  @ApiPropertyOptional()
+  @IsOptional()
+  name?: string;
+}
+```
+
+If an update should omit or add fields, use the appropriate Swagger-compatible mapped type instead of duplicating the entire DTO.
+
+## Auth (route guards)
+
+Pick the guard that matches the entry point (see `src/auth/guards/`):
+
+* **Web session login** — `WebGuard` (and related web/redirect interceptors)
+* **API bearer access token** — `AccessTokenGuard`
+* **OAuth token endpoint** (`POST /oauth/token`, every grant: `password`, `authorization-code`, `pkce`, `refresh_token`) — `LoginAccessTokenGuard`. A new grant is a class implementing `GrantTypeImplementation` under `src/auth/grant-types/`, registered in `GrantTypeMappings` and the `AuthModule` providers. Refresh is the `refresh_token` grant (RFC 6749 §6); there is no separate refresh endpoint. Refresh tokens are bound to their client and rotated on use.
+* Use `@AuthUser()` for the authenticated user on protected handlers.
+
+### Authorization
+
+* Authentication establishes who the caller is; it does not automatically establish resource access.
+* Resource ownership and permission checks must still be enforced where required.
+* Never assume an authenticated user can access an arbitrary resource identified by a route parameter.
+* Reuse existing authorization/grant patterns rather than implementing ad-hoc permission checks.
+
+## Transactions
+
+* Sequelize is bound to **cls-hooked** in `src/main.ts` (`Sequelize.useCLS`), so queries inside an active managed transaction join it automatically — do not thread `transaction` through every repository call by default.
+* For HTTP mutations that need a DB transaction: `@UseInterceptors(TransactionInterceptor)` (`src/transaction-manager/`). That starts a managed transaction for the request.
+* Use `@ReqTransaction()` only when the controller use case itself needs the `Transaction` instance injected (e.g. passing it to `EventRegisterCallbackService.registerEventCallBacks` for after-commit work). Prefer managed CLS behavior otherwise.
+* Outside HTTP (CLI/services), use `TransactionProviderService.createManaged` when a transaction is needed.
+
+## Events
+
+* Register every event name in `src/system-events/system-events.ts` as a `SystemEvents` enum member. No ad-hoc string event names.
+* Prefer namespaced values (e.g. `global.self.health-status`).
+* Emit/listen with `SystemEvents` + `EventEmitter2` / `@OnEvent`.
+* Cluster IPC: if a command should become an event, map it in `CommandToSystemEvent`.
+
+### Event classes
+
+* Path: `<module>/events/*.event.ts` (e.g. `src/user/events/user-created.event.ts`)
+* Class: PascalCase + `Event` (e.g. `UserCreatedEvent`)
+* Emit typed payloads; handlers type the payload as that class.
+
+### Listeners
+
+* Path: `<module>/listeners/*.listener.ts` (e.g. `user-created.listener.ts`)
+* Put `@OnEvent` handlers only in listener classes — not in `*.service.ts`.
+* Register listeners in the owning module `providers`.
+
+### Record-change events
+
+Emit create/update/delete events only via:
+
+1. **Repositories** after a successful write, or
+2. **Model lifecycle hooks** scheduling emission with `EventRegisterCallbackService` (`src/common/services/event-register-callback/event-register-callback.service.ts`).
+
+When after-commit emission is required, pass the Sequelize `Transaction` into `registerEventCallBacks` (obtain via `@ReqTransaction()` in the controller when needed). Without a transaction, callbacks run immediately; the returned executioner only gives access to the result (no need to call it). Failing callbacks are logged, never unhandled.
+
+## API resources
+
+API controllers must not return raw unshaped models to clients.
+
+* `@UseInterceptors(ResourceConversionInterceptor)` on API controllers.
+* Resources: `src/resources/api/<version>/<entity>/` (e.g. `v1/user/user.resource.ts`).
+* Extend `BaseResource`; expose fields with `@Expose()` (+ `@ApiProperty` as needed).
+* Paginated lists: `*-paginated.resource.ts` extending `PaginationResource` (`src/resources/pagination.resource.ts`), with `@Type(() => EntityResource)` on `items`.
+* Default `@ResourceMap(EntityResource)` on the **controller**; override on the **method** when needed (e.g. paginated index). Method-level wins.
+* Controllers return domain/repo results; the interceptor converts via the mapped resource class.
+* Do not manually construct API response envelopes when the existing resource/interceptor infrastructure already handles the response shape.
+* Do not expose Sequelize/database internals or sensitive fields unless explicitly represented by the API resource.
+
+## API compatibility
+
+* Treat existing API contracts as stable unless the task explicitly requires a breaking change.
+* Before modifying an existing endpoint, inspect its DTOs, resources, tests, and related consumers where available.
+* Do not unnecessarily rename/remove response fields, change parameter semantics, HTTP methods, or response behavior.
+* Prefer backward-compatible changes when possible.
+* Use the existing API versioning conventions when an incompatible API contract must be introduced.
+
+## API data access
+
+* All database access must go through repositories.
+* Avoid N+1 queries, unbounded collection queries, and loading large datasets into memory.
+* Collection endpoints should use the existing pagination, filtering, and query patterns.
+* Do not invent endpoint-specific query parameter conventions when an established project convention exists.
+* Filtering, sorting, and pagination should be performed at the repository/database layer rather than by loading large datasets into application memory.
+
+## Templates
+
+* Twig only (`.twig`) under `views/` (`layouts/`, `partials/`, `emails/`, feature folders).
+* Use `{% extends %}` / `{% include %}` / `{% block %}`.
+* Render web pages via the view engine (`@Render`); render mail via Mailables (see "Mail").
+
+## Mail
+
+* Send through `MailService.send(MailableClass, { to, data })` (thin facade over `@nestjs/mail`); `MailService.render(...)` builds a message without sending.
+* One Mailable class per email under `src/mail/mailables/<name>/<name>.mail.ts`, implementing `Mailable<TData>` and returning `{ subject, template: 'emails/<name>', context }`. Register it in `MailModule` providers.
+* Templates are Twig under `views/emails/`, rendered by `TwigTemplateEngine`, so template functions such as `url()` work. The text part is derived from the HTML.
+* `MAIL_DRIVER`: `smtp` | `log` (prints, delivers nothing) | `memory` (tests). `MAIL_FROM_ADDRESS` must be a full address (validated at boot).
+* Mail that must only go out after a commit is sent from a listener scheduled with `EventRegisterCallbackService.registerEventCallBacks(callback, transaction)`. No outbox/queue.
+* Tests assert on `InMemoryMailTransport` (`app.get(MailTransport)`, `assertSent({ to, subject })`).
+
+## File storage
+
+* `@nestjs/storage` disks, named by the `StorageDisks` enum (never bare strings): `private` (default; reachable only through signed, expiring links) and `public` (`disk.url(key)`). Inject with `StorageDisk` (default), `@InjectDisk(StorageDisks.Public)` or `Storage.disk(name)`.
+* `STORAGE_DRIVER=local` (folders under `storage/app`, private links served by `GET /files/:disk`, public files under `/storage` with a sandbox CSP) or `s3` (one S3-compatible bucket with `private/` and `public/` prefixes; links are presigned).
+* Uploads: validate in the DTO with `nestjs-form-data` (`@FormDataRequest()`, `@IsFile()`, `@MaxFileSize()`, `@HasMimeType(types, MetaSource.bufferMagicNumber)` — magic bytes, not the client's content type), then `await FileStorageService.store(dto.file, { disk, prefix })` inside the request (the temp file is deleted when the handler ends). Keys are UUIDs; never use the client's file name as a path. Import `FileManagementModule` for `FileStorageService`.
+* Storage errors are mapped to HTTP statuses by the global `StorageErrorFilter`.
+* Tests get `InMemoryDisk`s with the same names (`STORAGE_MODULE_OPTIONS` override in `basicE2eSetup`).
+
+## Models
+
+* Place under `src/databases/models/` (domain subfolders allowed, e.g. `oauth/`).
+* Extend `BaseModel`; register in `src/databases/model-bootstrap/default-connection-models.ts` (or the correct connection list). **Registration is required**: models are not loaded from a folder glob (that loads with `require()`, which cannot load ES modules).
+* Columns and associations use `declare` (see "TypeScript strictness"). Keep association thunks (`@BelongsTo(() => X)`); if two models import each other, type the property with a type-only alias so decorator metadata does not reference a class that is not initialised yet under ESM.
+
+## Repositories
+
+* All repositories live under `src/repositories/` (folder-per-class, e.g. `user/user.repository.ts` → `UserRepository`), are registered in `RepositoriesModule`, and **must be exported** from that module.
+* A repository may own one or more models that belong to the same flow (e.g. `User` and `UserProfile` in `UserRepository`). Closely related data stays together; separate concerns get their own repository (e.g. user addresses → `UserAddressRepository`).
+* A repository may inject another repository to delegate or reuse logic. Prefer **downflow** dependencies (higher-level / aggregating repos depend on more focused ones) so `forwardRef` stays rare.
+* **Legacy:** existing `*-repo.service.ts` / `XxxRepoService` should be renamed to `*.repository.ts` / `XxxRepository` when touched; do not add new `*-repo.service` files.
+* All database calls go through repositories. Controllers, services, grant types, validators, etc. must not call models / Sequelize / query interfaces directly.
+
+## Migrations & CLI
+
+* Migration files: `src/databases/migrations/`
+* Run all app commands through: `npm run app:command -- <command> [options]`
+* Migration-related commands (implementations under `src/cli-commands/commands/`):
+
+  * `migration:make` — stub
+  * `migration:run` — pending
+  * `migration:rollback` — roll back
+  * `migration:refresh` — drop schema objects and re-run
+  * `migration:status` — list every migration as `up`, `pending` or `missing` (recorded in `SequelizeMeta`, file gone); read-only
+* `app:generate-secret` — generate `APP_SECRET` into the env file. Works without an existing secret (runs outside the app config). `--show` prints one without writing; replacing an existing secret needs `--force` and logs out all sessions, breaks values encrypted with it and invalidates derived signed links.
+* Also prefer CLI for create/drop database, seeders, oauth helpers, `route:list` — see that folder for `@Command` names rather than inventing scripts.
+
+### Adding CLI commands / seeders
+
+* Commands use [`nest-commander`](https://docs.nestjs.com/recipes/nest-commander). Per command, folder-per-class under `src/cli-commands/commands/<name>/`:
+  * `<name>.command.ts` — a thin `@Command({ name, arguments, description })` class extending `CommandRunner`; positional args arrive in `run(params)`, flags via `@Option({ flags })` parser methods (parse/validate types there, e.g. numbers).
+  * `<name>.service.ts` — the logic, so it stays testable without the CLI.
+* **Register both** in `src/cli-commands/cli-commands.module.ts` `providers` (file alone is not enough).
+* `src/cli.ts` runs commands through `HttpCommandFactory` (full HTTP app, not a bare application context) so commands such as `route:list` can use HTTP infrastructure. A failing command exits with code 1.
+* Seeders: extend the seeder base under `src/cli-commands/seeders/`, wire into seeder maps / `SeederService` inputs.
+
+## Environment / config
+
+* Group env vars in `src/environment/configs/` and load via `EnvironmentModule`.
+* Types in `src/environment/environment-types.interface.ts`.
+* App code uses `ConfigService` (e.g. `getOrThrow<SystemConfig>('system')`), not `process.env`.
+* `process.env` only in config loaders; any exception in app code needs an explicit justifying comment.
+
+## Testing Strategy
+
+* **Prioritize E2E/API integration tests** for user-facing features, API workflows, authentication/authorization, and database behavior. Prefer testing through the actual NestJS HTTP layer and a real test database where practical.
+* Before adding tests, **inspect existing tests and follow the repository's established testing patterns**. Extend existing tests when appropriate rather than creating duplicate coverage.
+* Do **not** add unit tests for trivial controllers, CRUD wrappers, repository delegation, DTOs, or NestJS framework wiring.
+* Add **unit tests for complex isolated business logic** such as calculations, algorithms, ranking, permissions, transformations, and edge cases.
+* When a feature contains both API behavior and complex business logic, use **E2E/integration tests for the workflow + unit tests for the complex logic**.
+* Tests should verify **observable behavior rather than implementation details** and avoid unnecessary mocking.
+* When fixing a bug, **add a regression test** — preferably E2E/integration if the bug is observable through an API, otherwise a focused unit test.
+* **Never change or remove an existing test merely to make a new implementation pass.** If expected behavior has intentionally changed, verify the requirement first and update the test accordingly.
+* After making changes, run the **most relevant tests first**, then the broader test suite when practical.
+* Do not optimize for test count or coverage percentage; optimize for **regression protection, confidence, and maintainability**.
+
+### Test setup (Vitest)
+
+* Globals (`describe`, `it`, `expect`) are on; import `vi` from `vitest` explicitly. Spies on named ESM imports of Node built-ins do not work: assert real behaviour or inject the dependency.
+* E2E: `const [app] = await basicE2eSetup()` (mirrors `main.ts`); close it in `afterAll`. Pass `rootModule` to add test-only controllers (see `test/*/…-probe.module.ts`) instead of adding endpoints to the app for tests.
+* Wrap DB work in `managedTransaction(app, async () => …)`: one transaction per test, always rolled back. Requests made inside it, factories and direct model calls all join it through cls-hooked; no `transaction` argument needed.
+* Factories live in `test/factories/` (`userFactory(app, { password })` hashes the password, `clientFactory(app, grantType)`).
+* `test/e2e-env.ts` forces the in-memory mail transport, a valid sender and the memory session store; `basicE2eSetup` uses in-memory storage disks and a throwaway RS256 key pair. Tests never touch real mail, `storage/` or the developer's keys.
+
+## API Implementation Workflow
+
+When adding or modifying an API:
+
+1. Inspect similar existing controllers/endpoints and follow their established patterns.
+2. Identify the DTO, route parameter pipe, guard, service/use case, repository, resource, and tests involved.
+3. Reuse existing infrastructure and conventions rather than creating parallel patterns.
+4. Keep the controller thin and put business logic in the appropriate service.
+5. Add or update E2E/API integration coverage for significant behavior.
+6. Preserve existing API behavior unless the task explicitly requires changing it.
+7. Run the relevant tests and verify that existing behavior has not been unintentionally changed.

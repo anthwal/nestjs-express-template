@@ -16,7 +16,9 @@ export default {
         type: DataType.UUID,
         allowNull: false,
         primaryKey: true,
-        defaultValue: DataType.UUIDV4(),
+        // @nest12-rollback: defaultValue: DataType.UUIDV4(),
+        // v4, not v7: the id is the authorization code (a secret)
+        defaultValue: Sequelize.Sequelize.literal('gen_random_uuid()'),
       },
       user_id: {
         type: DataType.UUID,

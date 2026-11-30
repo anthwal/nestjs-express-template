@@ -5,7 +5,8 @@ import {
 } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy } from 'passport-custom';
-import type { Request } from 'express';
+// @nest12-rollback: import type { Request } from 'express';
+import type { NodeRequest as Request } from '@nestjs/platform-node';
 import { AccessTokenDto } from '../../dtos/access-token.dto';
 import { validateOrReject } from 'class-validator';
 import { UserModel } from '../../../databases/models/user.model';
@@ -52,7 +53,10 @@ export class AccessTokenService extends PassportStrategy(
       throw new NotFoundException();
     }
 
-    const payload = await this.validateContent(request.body, AccessTokenDto);
+    const payload = await this.validateContent(
+      request.body as Record<string, unknown>,
+      AccessTokenDto,
+    );
 
     if (!GrantTypeMappings[payload.grant_type]) {
       throw new Error(`Grant Type ${payload.grant_type} not implemented`);

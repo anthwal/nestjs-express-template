@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { existsSync } from 'fs';
 
 export const getEnvFileName = (envSuffix: string): string => {
@@ -10,13 +11,15 @@ export const getEnvFileName = (envSuffix: string): string => {
   }
 
   if (isOverridden) {
-    console.warn(
+    // @nest12-rollback: console.warn(`Override file .env${envSuffix} not found falling back to .env`);
+    new Logger(getEnvFileName.name).warn(
       `Override file .env${envSuffix} not found falling back to .env`,
     );
   }
 
   if (!existsSync(defaultFile)) {
-    console.warn(
+    // @nest12-rollback: console.warn('Default environment .env not found default process env variables would be utilized');
+    new Logger(getEnvFileName.name).warn(
       'Default environment .env not found default process env variables would be utilized',
     );
   }

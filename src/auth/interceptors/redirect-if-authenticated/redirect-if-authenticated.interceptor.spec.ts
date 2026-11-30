@@ -2,13 +2,13 @@ import { RedirectIfAuthenticatedInterceptor } from './redirect-if-authenticated.
 import { WebGuard } from '../../guards/web/web.guard';
 import { firstValueFrom, of, race, switchMap, throwError, timer } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { UnauthorizedException } from '@nestjs/common';
+import { UnauthorizedException, ExecutionContext } from '@nestjs/common';
 
 describe('RedirectIfAuthenticatedInterceptor', () => {
   let interceptor: RedirectIfAuthenticatedInterceptor;
 
   const webGuard: WebGuard = {
-    canActivate: (value) => value,
+    canActivate: (value: unknown) => value,
   } as any;
 
   beforeEach(() => {
@@ -28,7 +28,9 @@ describe('RedirectIfAuthenticatedInterceptor', () => {
     const next = { handle: () => of(true) };
 
     expect(
-      await firstValueFrom(interceptor.intercept(context as any, next)),
+      await firstValueFrom(
+        interceptor.intercept(context as unknown as ExecutionContext, next),
+      ),
     ).toEqual(true);
     expect(canActivateSpy).toHaveBeenCalledWith(context);
   });
@@ -46,7 +48,9 @@ describe('RedirectIfAuthenticatedInterceptor', () => {
     const next = { handle: () => of(true) };
 
     expect(
-      await firstValueFrom(interceptor.intercept(context as any, next)),
+      await firstValueFrom(
+        interceptor.intercept(context as unknown as ExecutionContext, next),
+      ),
     ).toEqual(true);
     expect(canActivateSpy).toHaveBeenCalledWith(context);
   });
@@ -62,7 +66,9 @@ describe('RedirectIfAuthenticatedInterceptor', () => {
     const next = { handle: () => of(true) };
     let errorThrown = false;
     try {
-      await firstValueFrom(interceptor.intercept(context as any, next));
+      await firstValueFrom(
+        interceptor.intercept(context as unknown as ExecutionContext, next),
+      );
     } catch (err) {
       if (err instanceof Error) {
         errorThrown = true;
@@ -74,7 +80,7 @@ describe('RedirectIfAuthenticatedInterceptor', () => {
   });
 
   it('should call redirect when authentication is mapped', async () => {
-    const response = { redirect: (value) => value };
+    const response = { redirect: (value: unknown) => value };
     const context = { switchToHttp: () => ({ getResponse: () => response }) };
     const next = { handle: () => of(true) };
 
@@ -87,7 +93,9 @@ describe('RedirectIfAuthenticatedInterceptor', () => {
     expect(
       await firstValueFrom(
         race([
-          firstValueFrom(interceptor.intercept(context as any, next)),
+          firstValueFrom(
+            interceptor.intercept(context as unknown as ExecutionContext, next),
+          ),
           timer(100).pipe(map(() => false)),
         ]),
       ),

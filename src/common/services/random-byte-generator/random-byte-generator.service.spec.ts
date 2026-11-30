@@ -25,7 +25,9 @@ describe('RandomByteGeneratorService', () => {
 
     const randomSpy = jest
       .spyOn(crypto, 'randomBytes')
-      .mockReturnValue(Buffer.from(stringContent) as any);
+      // the synchronous overload (spyOn types the callback one, which returns void)
+      .mockImplementation((() =>
+        Buffer.from(stringContent)) as unknown as typeof crypto.randomBytes);
     const result = service.generateRandomByte(50);
     expect(result.toString()).toEqual(stringContent);
     expect(randomSpy).toHaveBeenCalledWith(50);
@@ -36,7 +38,9 @@ describe('RandomByteGeneratorService', () => {
 
     const randomSpy = jest
       .spyOn(crypto, 'randomBytes')
-      .mockReturnValue(Buffer.from(stringContent) as any);
+      // the synchronous overload (spyOn types the callback one, which returns void)
+      .mockImplementation((() =>
+        Buffer.from(stringContent)) as unknown as typeof crypto.randomBytes);
     const result = service.generateRandomByte();
     expect(result.toString()).toEqual(stringContent);
     expect(randomSpy).toHaveBeenCalledWith(40);

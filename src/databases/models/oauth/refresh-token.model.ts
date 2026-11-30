@@ -14,11 +14,11 @@ import { BaseModel } from '../base.model';
 @Table({ tableName: 'oauth_refresh_tokens' })
 export class RefreshTokenModel extends BaseModel<RefreshTokenModel> {
   @PrimaryKey
-  @Column({ type: DataType.STRING })
+  @Column({ type: DataType.STRING(100) })
   declare public id: string;
 
   @ForeignKey(() => AccessTokenModel)
-  @Column({ type: DataType.UUID })
+  @Column({ type: DataType.STRING(100) })
   declare public access_token_id: string;
 
   @Column({ type: DataType.DATE })

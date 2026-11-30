@@ -6,19 +6,22 @@ import {
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 import { SESSION_VALIDATION_ERROR_KEY } from '../../constants';
 import { ValidationErrorsFormat } from '../../../interfaces/validation-errors-format';
+import { FlashService } from '../../services/flash/flash.service';
 
 @Injectable()
 export class SessionErrorValidationInterceptor implements NestInterceptor {
+  constructor(private readonly flash: FlashService) {}
+
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
     const request = context.switchToHttp().getRequest<Request>();
-    const flashMessage = request.flash(SESSION_VALIDATION_ERROR_KEY);
+    // @nest12-rollback: const flashMessage = request.flash(SESSION_VALIDATION_ERROR_KEY);
+    const flashMessage = this.flash.pull(request, SESSION_VALIDATION_ERROR_KEY);
     let errorBag:
-      | string
-      | undefined
-      | { errors: ValidationErrorsFormat; all: string[] } = {
+      string | undefined | { errors: ValidationErrorsFormat; all: string[] } = {
       all: [],
       errors: {},
     };

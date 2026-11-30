@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+// @nest12-rollback: import { Injectable } from '@nestjs/common';
+import { BeforeApplicationShutdown, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import cluster, { Cluster, Worker } from 'node:cluster';
 import os from 'node:os';
@@ -11,6 +12,7 @@ import {
   Subject,
   Subscription,
   switchMap,
+  takeUntil,
   tap,
   timer,
 } from 'rxjs';
@@ -34,8 +36,11 @@ interface WorkerConfig {
   isOnline: boolean;
 }
 
+// @nest12-rollback: the console.log/warn/error calls here (no context, no LOG_FORMAT) became
+// this.logger.log/warn/error(…, SetupClusterService.name)
+// @nest12-rollback: export class SetupClusterService {
 @Injectable()
-export class SetupClusterService {
+export class SetupClusterService implements BeforeApplicationShutdown {
   /**
    * Worker attempt check list
    * @private
@@ -44,19 +49,41 @@ export class SetupClusterService {
 
   private bootstrapFunc: () => Promise<void>;
 
+  /**
+   * Set once the primary starts shutting down: exited workers are no longer replaced
+   * @private
+   */
+  private shuttingDown = false;
+
+  /**
+   * Emits when the primary starts shutting down, to stop the worker health checks
+   * @private
+   */
+  private readonly shutdown$ = new Subject<void>();
+
+  // @nest12-rollback: constructor(private configService: ConfigService, private processMessaging: ProcessMessagingService) {}
   constructor(
     private configService: ConfigService,
     private processMessaging: ProcessMessagingService,
+    private logger: Logger,
   ) {}
 
   public closeEvent: Subject<true> = new Subject<true>();
 
-  public start(bootstrap: () => Promise<void>): void {
-    this.bootstrapFunc = bootstrap;
-    if (
+  /**
+   * True in the primary of an enabled cluster, the process that forks and supervises the workers
+   */
+  public isClusterPrimary(): boolean {
+    return (
       this.configService.getOrThrow<ClusterConfig>('cluster').enable &&
       clusterManager.isPrimary
-    ) {
+    );
+  }
+
+  public start(bootstrap: () => Promise<void>): void {
+    this.bootstrapFunc = bootstrap;
+    // @nest12-rollback: if (this.configService.getOrThrow<ClusterConfig>('cluster').enable && clusterManager.isPrimary) {
+    if (this.isClusterPrimary()) {
       this.startInWorker();
     } else {
       this.startInMain();
@@ -97,19 +124,24 @@ export class SetupClusterService {
 
     // worker being restarted as previous worker instance found. Updating the attempt count and other information
     if (previousWorker) {
-      console.log('Checking attempts left to restart worker on cpu');
+      this.logger.log(
+        'Checking attempts left to restart worker on cpu',
+        SetupClusterService.name,
+      );
       const workerConfig = this.workerAttemptCheck.find(
         (worker) => worker.workerCpuId === workerCpuId,
       ) as WorkerConfig;
-      console.log(
+      this.logger.log(
         `Retry attempts left on worker for cpu ${workerCpuId} are ${workerConfig.attemptsRemaining}`,
+        SetupClusterService.name,
       );
 
       // checking if attempts have not exhausted if so then checking if all attempts from all workers are not exhausted
       // if so then the master system will exit and system will go down
       if (workerConfig.attemptsRemaining <= 0) {
-        console.error(
+        this.logger.error(
           `Attempts exhausted to restart worker on cpu ${workerCpuId}.`,
+          SetupClusterService.name,
         );
         this.checkAllWorkerRemainingAttempts();
         return;
@@ -128,23 +160,34 @@ export class SetupClusterService {
 
     this.setupSubscriptions(workerConfig, worker);
 
-    console.log(
+    this.logger.log(
       `Worker being started on cpu: ${workerCpuId} with process id ${worker.process.pid}`,
+      SetupClusterService.name,
     );
 
     worker.on('exit', (code, signal) => {
-      console.warn(
+      this.logger.warn(
         `Worker ${worker.process.pid} exited with code ${code} and signal ${signal}`,
-      );
-      console.warn(
-        `Attempting to fork new worker for exited worker ${worker.process.pid}`,
+        SetupClusterService.name,
       );
       workerConfig.isOnline = false;
+      // Workers stopped by a shutdown are not replaced
+      if (this.shuttingDown) {
+        return;
+      }
+      this.logger.warn(
+        `Attempting to fork new worker for exited worker ${worker.process.pid}`,
+        SetupClusterService.name,
+      );
+      // @nest12-rollback: workerConfig.isOnline = false; (was after the warning above)
       this.startWorker(workerCpuId, worker);
     });
 
     worker.on('online', () => {
-      console.log(`Worker with pid ${worker.process.pid} is online`);
+      this.logger.log(
+        `Worker with pid ${worker.process.pid} is online`,
+        SetupClusterService.name,
+      );
       workerConfig.isOnline = true;
       this.startHealthCheckOnWorker(worker);
     });
@@ -159,8 +202,9 @@ export class SetupClusterService {
     // checking health of worker for every {configured time through config} in millisecond
     // if health check is not returned in 500 ms then system auto marks the health check as failed
     // if health check found is failed the auditing is started which monitors for audit attempts and decides to kill or keep
-    console.log(
+    this.logger.log(
       `Starting health check for worker with pid ${worker.process.pid}`,
+      SetupClusterService.name,
     );
 
     const healthCheckTimerConfig =
@@ -179,6 +223,8 @@ export class SetupClusterService {
     const primaryCheckTimerObserver = interval(
       healthCheckTimerConfig.primaryCheckInterval,
     ).pipe(
+      // No health checks (and so no audit kills) while the workers are being stopped
+      takeUntil(this.shutdown$),
       switchMap(() => {
         timer(10).subscribe(() =>
           this.processMessaging.sendCommandToWorker(
@@ -216,8 +262,9 @@ export class SetupClusterService {
       .pipe(
         tap((result) => {
           if (auditState.isAuditing === false) {
-            console.log(
+            this.logger.log(
               `Worker with pid ${worker.process.pid} received failed health check. Starting audit process for health stability`,
+              SetupClusterService.name,
             );
           }
           auditState.isAuditing = true;
@@ -232,8 +279,9 @@ export class SetupClusterService {
       .pipe(filter(() => auditState.checks >= auditState.totalChecks))
       .pipe(map(() => auditState))
       .subscribe((finalAuditStatus) => {
-        console.log(
+        this.logger.log(
           `Health check data collected for audit of Worker with pid ${worker.process.pid}. Now auditing`,
+          SetupClusterService.name,
         );
         if (
           (finalAuditStatus.passedChecks / finalAuditStatus.totalChecks) *
@@ -241,8 +289,9 @@ export class SetupClusterService {
             finalAuditStatus.threshold &&
           !finalAuditStatus.lastFailed
         ) {
-          console.log(
+          this.logger.log(
             `Main audit passed. Resetting audit state for worker ${worker.process.pid}`,
+            SetupClusterService.name,
           );
           finalAuditStatus.isAuditing = false;
           finalAuditStatus.checks = 0;
@@ -250,12 +299,48 @@ export class SetupClusterService {
           finalAuditStatus.lastFailed = false;
           return;
         }
-        console.log(
+        this.logger.log(
           `Killing the worker with pid ${worker.process.pid} as health check audit failed`,
+          SetupClusterService.name,
         );
         auditSubscription.unsubscribe();
         worker.kill();
       });
+  }
+
+  /**
+   * Shutdown hook of the cluster primary (shutdown hooks are enabled there only, see main.ts).
+   * A container stop signals only the primary (PID 1); without this its workers would be cut off
+   * mid-request when it exits. Each worker is sent SIGTERM, which runs the worker's own shutdown hooks
+   * (stop accepting connections, finish in-flight requests, close the database pool), and the primary
+   * waits until every worker has exited.
+   * @param signal
+   */
+  public async beforeApplicationShutdown(signal?: string): Promise<void> {
+    this.shuttingDown = true;
+    this.shutdown$.next();
+    this.shutdown$.complete();
+
+    const workers = this.workerAttemptCheck
+      .map((workerConfig) => workerConfig.worker)
+      .filter((worker): worker is Worker => !!worker && !worker.isDead());
+
+    this.logger.log(
+      `Received ${signal ?? 'shutdown'}. Stopping ${workers.length} worker(s)`,
+      SetupClusterService.name,
+    );
+
+    await Promise.all(
+      workers.map(
+        (worker) =>
+          new Promise<void>((resolve) => {
+            worker.once('exit', () => resolve());
+            worker.process.kill('SIGTERM');
+          }),
+      ),
+    );
+
+    this.logger.log('All workers stopped', SetupClusterService.name);
   }
 
   /**
@@ -292,8 +377,9 @@ export class SetupClusterService {
     );
 
     if (!hasWorkerWithAttempts) {
-      console.error(
+      this.logger.error(
         'All attempts on restart worker on all cpu exhausted. Exiting the master process',
+        SetupClusterService.name,
       );
       this.closeEvent.next(true);
     }

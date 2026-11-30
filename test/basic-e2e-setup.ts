@@ -15,18 +15,20 @@ import { ContextInterceptor } from '../src/helpers/interceptors/context/context.
 import { ErrorValidationFormatFilter } from '../src/helpers/filters/error-validation-format/error-validation-format.filter';
 import request from 'supertest';
 import { LoggingService } from '../src/services/logging/logging.service';
-import { NestExpressApplication } from '@nestjs/platform-express';
+// @nest12-rollback: import { NestExpressApplication } from '@nestjs/platform-express';
 import { SessionConfigService } from '../src/session-manager/services/session-config/session-config.service';
 import { TransactionProviderService } from '../src/transaction-manager/services/transaction-provider/transaction-provider.service';
 import { RedirectFromLoginFilter } from '../src/session-manager/filters/redirect-to-login/redirect-to-login.filter';
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore
-import flash from 'connect-flash';
+// @nest12-rollback: connect-flash replaced by FlashService
+// // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// // @ts-ignore
+// import flash from 'connect-flash';
 import { SessionMapPreviousUrlInterceptor } from '../src/session-manager/interceptors/session-map-previous-url/session-map-previous-url-interceptor.service';
 import { SetupIntendInterceptor } from '../src/session-manager/interceptors/setup-intend/setup-intend.interceptor';
-import helmet from 'helmet';
+// @nest12-rollback: import helmet from 'helmet';
 import { ViewConfig } from '../src/environment/environment-types.interface';
 import { ConfigService } from '@nestjs/config';
+import { NestNodeApplication, NodeAdapter } from '@nestjs/platform-node';
 
 /**
  * Hook for overriding the testing module
@@ -39,7 +41,8 @@ export type TestingModuleCreatePreHook = (
  * Hook for adding items to nest application
  */
 export type TestingAppCreatePreHook = (
-  app: NestExpressApplication,
+  // @nest12-rollback: app: NestExpressApplication,
+  app: NestNodeApplication,
 ) => Promise<void>;
 
 /**
@@ -50,20 +53,24 @@ export async function basicE2eSetup(
     moduleBuilderHook?: TestingModuleCreatePreHook;
     appInitHook?: TestingAppCreatePreHook;
   } = {},
-): Promise<[NestExpressApplication, TestingModule]> {
+  // @nest12-rollback: ): Promise<[NestExpressApplication, TestingModule]> {
+): Promise<[NestNodeApplication, TestingModule]> {
   let moduleBuilder: TestingModuleBuilder = Test.createTestingModule({
     imports: [AppModule],
   });
 
-  if (!!config.moduleBuilderHook) {
+  if (config.moduleBuilderHook) {
     moduleBuilder = config.moduleBuilderHook(moduleBuilder);
   }
 
   const moduleFixture: TestingModule = await moduleBuilder.compile();
 
-  const app = moduleFixture.createNestApplication<NestExpressApplication>();
+  const app = moduleFixture.createNestApplication<NestNodeApplication>(
+    new NodeAdapter(),
+  );
   app.enableCors();
-  app.use(helmet());
+  // @nest12-rollback: app.use(helmet());
+  app.useSecurityHeaders();
 
   useContainer(app.select(AppModule), { fallbackOnErrors: true });
 
@@ -79,11 +86,12 @@ export async function basicE2eSetup(
       },
     }),
   );
-  app.useGlobalFilters(new ErrorValidationFormatFilter());
+  // @nest12-rollback: app.useGlobalFilters(new ErrorValidationFormatFilter());
+  app.useGlobalFilters(app.get(ErrorValidationFormatFilter));
   app.useGlobalFilters(app.get(RedirectFromLoginFilter));
 
   app.use(await app.get<SessionConfigService>(SessionConfigService).session());
-  app.use(flash());
+  // @nest12-rollback: app.use(flash());
   app.useGlobalInterceptors(
     app.get(NotFoundConverterInterceptor),
     app.get(SessionMapPreviousUrlInterceptor),
@@ -95,12 +103,13 @@ export async function basicE2eSetup(
 
   const viewConfig = app
     .get<ConfigService>(ConfigService)
-    .get<ViewConfig>('view');
+    .getOrThrow<ViewConfig>('view');
   app.useStaticAssets(viewConfig.publicPath);
   app.setBaseViewsDir(viewConfig.viewPath);
   app.setViewEngine('twig');
 
-  app.useGlobalFilters(new ErrorValidationFormatFilter());
+  // @nest12-rollback: app.useGlobalFilters(new ErrorValidationFormatFilter());
+  app.useGlobalFilters(app.get(ErrorValidationFormatFilter));
 
   if (config.appInitHook) {
     await config.appInitHook(app);

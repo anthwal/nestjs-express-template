@@ -34,7 +34,7 @@ describe('ResourceConversionInterceptor', () => {
       },
     } as CallHandler;
     expect(
-      await firstValueFrom(interceptor.intercept({} as any, next)),
+      await firstValueFrom(interceptor.intercept({} as ExecutionContext, next)),
     ).toEqual(null);
   });
 

@@ -1,5 +1,6 @@
 import { NotFoundConverterInterceptor } from './not-found-converter.interceptor';
 import { firstValueFrom, of } from 'rxjs';
+import { ExecutionContext } from '@nestjs/common';
 
 describe('NotFoundConverterInterceptor', () => {
   let interceptor: NotFoundConverterInterceptor;
@@ -13,7 +14,7 @@ describe('NotFoundConverterInterceptor', () => {
   });
 
   it('should return correct value through interceptor', async () => {
-    const context = {} as any;
+    const context = {} as ExecutionContext;
     const next = { handle: () => of(true) };
 
     expect(await firstValueFrom(interceptor.intercept(context, next))).toEqual(

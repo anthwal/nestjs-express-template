@@ -6,7 +6,8 @@ import {
 } from '@nestjs/common';
 import { firstValueFrom, from, Observable } from 'rxjs';
 import { TransactionProviderService } from '../../services/transaction-provider/transaction-provider.service';
-import { Request } from 'express';
+// @nest12-rollback: import { Request } from 'express';
+import { NodeRequest as Request } from '@nestjs/platform-node';
 
 @Injectable()
 export class TransactionInterceptor implements NestInterceptor {

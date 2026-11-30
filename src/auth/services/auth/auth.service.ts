@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { UserRepoService } from '../../../user/services/user-repo/user-repo.service';
 import { UserModel } from '../../../databases/models/user.model';
 import { HashEncryptService } from '../hash-encrypt/hash-encrypt.service';
-import { Session } from 'express-session';
+import { Session, SessionData } from 'express-session';
 import { JwtService } from '@nestjs/jwt';
 import { AccessTokenRepoService } from '../oauth/access-token-repo/access-token-repo.service';
 import { RefreshTokenRepoService } from '../oauth/refresh-token-repo/refresh-token-repo.service';
@@ -51,8 +51,9 @@ export class AuthService {
    * Returns current logged in user detail by user id
    * @param userId
    */
-  public getLoggedInUser(userId: string): Promise<UserModel> {
-    return this.userRepo.findOrFail(userId);
+  public getLoggedInUser(userId: string): Promise<UserModel | null> {
+    // @nest12-rollback: change this to findOrFail if anything ahead fails unexpectedly
+    return this.userRepo.find(userId);
   }
 
   /**
@@ -60,24 +61,26 @@ export class AuthService {
    * @param session
    * @param user
    */
+  // @nest12-rollback: mapSessionWithUser(session, user) set session.auth, then regenerated and saved the
+  // same object: regenerate() replaces request.session, so the login was saved under the old id and the
+  // browser got a new, empty session.
   public mapSessionWithUser(
-    session: Session & {
-      auth?: { isAuth: boolean; userId: string | null };
-    },
+    request: { session: Session & Partial<SessionData> },
     user: UserModel,
   ): Promise<boolean> {
-    session.auth = {
-      isAuth: true,
-      userId: user.id,
-    };
     return new Promise((res, rej) => {
-      session.regenerate((err) => {
+      // A new session id on login (session fixation); the login goes into the new session
+      request.session.regenerate((err) => {
         if (err) {
           rej(err);
           return;
         }
 
-        session.save((err) => {
+        request.session.auth = {
+          isAuth: true,
+          userId: user.id,
+        };
+        request.session.save((err) => {
           if (err) {
             rej(err);
             return;

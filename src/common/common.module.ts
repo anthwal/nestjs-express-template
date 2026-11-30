@@ -5,6 +5,7 @@ import { RandomByteGeneratorService } from './services/random-byte-generator/ran
 import { LoggingService } from '../services/logging/logging.service';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { RedirectRouteInterceptor } from './interceptors/redirect-route/redirect-route.interceptor';
+import { TelemetryShutdownService } from './services/telemetry-shutdown/telemetry-shutdown.service';
 
 @Global()
 @Module({
@@ -24,6 +25,7 @@ import { RedirectRouteInterceptor } from './interceptors/redirect-route/redirect
       provide: Logger,
       useClass: LoggingService,
     },
+    TelemetryShutdownService,
   ],
   exports: [
     EventRegisterCallbackService,

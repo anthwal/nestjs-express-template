@@ -1,5 +1,5 @@
 import { ConvertToStandardInterceptor } from './convert-to-standard-interceptor.service';
-import { CallHandler } from '@nestjs/common';
+import { CallHandler, ExecutionContext } from '@nestjs/common';
 import { Observable, of } from 'rxjs';
 import { SequelizePagination } from '../../../interfaces/sequelize-pagination.interface';
 
@@ -22,7 +22,9 @@ describe('ConvertToStandardInterceptor', () => {
     };
 
     const interceptor = new ConvertToStandardInterceptor();
-    expect(await interceptor.intercept({} as any, handler).toPromise()).toEqual(
+    expect(
+      await interceptor.intercept({} as ExecutionContext, handler).toPromise(),
+    ).toEqual(
       expect.objectContaining({
         data: [1, 2, 3],
         meta: {
@@ -51,7 +53,9 @@ describe('ConvertToStandardInterceptor', () => {
     };
 
     const interceptor = new ConvertToStandardInterceptor();
-    expect(await interceptor.intercept({} as any, handler).toPromise()).toEqual(
+    expect(
+      await interceptor.intercept({} as ExecutionContext, handler).toPromise(),
+    ).toEqual(
       expect.objectContaining({
         data: [4, 5, 6],
         meta: {

@@ -10,7 +10,7 @@ export class ClientModel extends BaseModel<ClientModel> {
   declare public name: string;
 
   @Default(null)
-  @Column({ type: DataType.STRING })
+  @Column({ type: DataType.STRING(100) })
   declare public secret: string | null;
 
   @Column({ type: DataType.BOOLEAN })

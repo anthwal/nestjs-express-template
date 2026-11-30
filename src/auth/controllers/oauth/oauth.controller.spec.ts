@@ -8,6 +8,7 @@ import { ClientModel } from '../../../databases/models/oauth/client.model';
 import { AccessTokenModel } from '../../../databases/models/oauth/access-token.model';
 import { RefreshTokenModel } from '../../../databases/models/oauth/refresh-token.model';
 import { ConfigService } from '@nestjs/config';
+import { Transaction } from 'sequelize';
 import mockdate from 'mockdate';
 import moment from 'moment';
 import { HashEncryptService } from '../../services/hash-encrypt/hash-encrypt.service';
@@ -16,19 +17,19 @@ import { AuthorizationChallengeRepoService } from '../../services/authorization-
 describe('OauthController', () => {
   let controller: OauthController;
 
-  const accessTokenRepo: AccessTokenRepoService = {
-    create: (value) => value,
-    createBearerToken: (value) => value,
-  } as any;
-  const refreshTokenRepo: RefreshTokenRepoService = {
-    create: (value) => value,
-    createBearerToken: (value) => value,
-    consumeToken: (value) => value,
-  } as any;
+  const accessTokenRepo = {
+    create: (value: unknown) => value,
+    createBearerToken: (value: unknown) => value,
+  } as unknown as AccessTokenRepoService;
+  const refreshTokenRepo = {
+    create: (value: unknown) => value,
+    createBearerToken: (value: unknown) => value,
+    consumeToken: (value: unknown) => value,
+  } as unknown as RefreshTokenRepoService;
 
-  const configService: ConfigService = {
-    get: (value) => value,
-  } as any;
+  const configService = {
+    get: (value: unknown) => value,
+  } as unknown as ConfigService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -69,10 +70,12 @@ describe('OauthController', () => {
   });
 
   it('should login user by generating tokens', async () => {
-    const user: UserModel = { id: 1 } as any;
+    const user: UserModel = {
+      id: '0193b6f0-0000-7000-8000-000000000001',
+    } as any;
     const client: ClientModel = { id: 'client' } as any;
     const authContent = { user, client };
-    const transaction = null;
+    const transaction = null as unknown as Transaction;
 
     const accessToken: AccessTokenModel = { id: 'token' } as any;
     const refreshToken: RefreshTokenModel = { id: 'token' } as any;
@@ -148,7 +151,7 @@ describe('OauthController', () => {
       .spyOn(refreshTokenRepo, 'consumeToken')
       .mockReturnValue(Promise.resolve({ refreshToken, accessToken }));
 
-    const transaction = null;
+    const transaction = null as unknown as Transaction;
 
     expect(
       await controller.refreshAccessToken(currentRefreshToken, transaction),
