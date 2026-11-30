@@ -2,6 +2,7 @@ import { ConsoleLogger, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SystemConfig } from '../../environment/environment-types.interface';
 import { ClsService } from 'nestjs-cls';
+import { isSpanContextValid, trace } from '@opentelemetry/api';
 
 /** A stack trace as Nest passes it: a string whose second line starts with "at" */
 const STACK_PATTERN = /\n\s+at /;
@@ -126,28 +127,30 @@ export class LoggingService extends ConsoleLogger {
   }
 
   /**
-   * The current execution (request, command, …) as structured params, so the type and id are separate,
-   * indexable fields instead of a `[TYPE-id]` message prefix. Nothing outside a CLS context.
+   * The current execution (request, command, …) and trace as structured params, so they are separate,
+   * indexable fields instead of a message prefix:
+   * - executionType / executionId: inside a CLS context
+   * - traceId / spanId: the active OpenTelemetry span (src/instrumentation.ts), or else
+   *   traceId / parentSpanId: the W3C traceparent the request came with (RequestCorrelation)
    */
   protected executionParams(): [Record<string, string>] | [] {
-    if (!this.clsService.isActive()) {
-      return [];
+    const fields: Record<string, string> = {};
+
+    if (this.clsService.isActive()) {
+      fields.executionType = this.clsService.get<string>('type') || 'Default';
+      fields.executionId = this.clsService.getId();
     }
 
-    // traceId/parentSpanId: the W3C traceparent the request came with (RequestCorrelation)
-    const traceId = this.clsService.get<string | undefined>('traceId');
-    return [
-      {
-        executionType: this.clsService.get<string>('type') || 'Default',
-        executionId: this.clsService.getId(),
-        ...(traceId
-          ? {
-              traceId,
-              parentSpanId: this.clsService.get<string>('parentSpanId'),
-            }
-          : {}),
-      },
-    ];
+    const span = trace.getActiveSpan()?.spanContext();
+    if (span && isSpanContextValid(span)) {
+      fields.traceId = span.traceId;
+      fields.spanId = span.spanId;
+    } else if (this.clsService.isActive() && this.clsService.get('traceId')) {
+      fields.traceId = this.clsService.get<string>('traceId');
+      fields.parentSpanId = this.clsService.get<string>('parentSpanId');
+    }
+
+    return Object.keys(fields).length ? [fields] : [];
   }
 
   /**

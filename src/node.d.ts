@@ -41,6 +41,10 @@ declare global {
       ALLOWED_ORIGINS?: string;
       /** Comma separated private-use uri schemes of native apps allowed as OAuth redirects */
       OAUTH_REDIRECT_SCHEMES?: string;
+      /** OpenTelemetry (src/instrumentation.ts): tracing is off unless an OTLP endpoint is set */
+      OTEL_EXPORTER_OTLP_ENDPOINT?: string;
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT?: string;
+      OTEL_SERVICE_NAME?: string;
       VIEW_TEMPLATE_CACHING?: 'true' | 'false';
       SESSION_SECURE_COOKIE?: 'true' | 'false';
       /** Disk used when none is named (default: local) */

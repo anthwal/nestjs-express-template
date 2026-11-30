@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CLS_ID, ClsService, ClsServiceManager } from 'nestjs-cls';
 import { LoggingService } from './logging.service';
+import { context, trace, TraceFlags } from '@opentelemetry/api';
+import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks';
 
 describe('LoggingService', () => {
   let service: LoggingService;
@@ -186,6 +188,42 @@ describe('LoggingService', () => {
         executionId: '0193b6f0-0000-7000-8000-000000000001',
         traceId: '4bf92f3577b34da6a3ce929d0e0e4736',
         parentSpanId: '00f067aa0ba902b7',
+      },
+      'Probe',
+    );
+  });
+
+  it('should prefer the active OpenTelemetry span to the incoming traceparent', () => {
+    const log = jest.spyOn(ConsoleLogger.prototype, 'log').mockImplementation();
+    const contextManager = new AsyncLocalStorageContextManager().enable();
+    context.setGlobalContextManager(contextManager);
+
+    try {
+      cls.run(() => {
+        cls.set(CLS_ID, '0193b6f0-0000-7000-8000-000000000001');
+        cls.set('type', 'REQUEST');
+        cls.set('traceId', '4bf92f3577b34da6a3ce929d0e0e4736');
+        cls.set('parentSpanId', '00f067aa0ba902b7');
+        context.with(
+          trace.setSpanContext(context.active(), {
+            traceId: '4bf92f3577b34da6a3ce929d0e0e4736',
+            spanId: 'd2a46db2158de1c9',
+            traceFlags: TraceFlags.SAMPLED,
+          }),
+          () => service.log('Handled', 'Probe'),
+        );
+      });
+    } finally {
+      context.disable();
+    }
+
+    expect(log).toHaveBeenCalledWith(
+      'Handled',
+      {
+        executionType: 'REQUEST',
+        executionId: '0193b6f0-0000-7000-8000-000000000001',
+        traceId: '4bf92f3577b34da6a3ce929d0e0e4736',
+        spanId: 'd2a46db2158de1c9',
       },
       'Probe',
     );

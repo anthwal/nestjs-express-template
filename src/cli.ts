@@ -1,3 +1,5 @@
+// First: OpenTelemetry must patch http and pg before anything loads them (off without an OTLP endpoint)
+import './instrumentation';
 import { NestFactory } from '@nestjs/core';
 // @nest12-rollback: import { CommandService } from 'nestjs-command';
 import { CommandFactory } from 'nest-commander';
